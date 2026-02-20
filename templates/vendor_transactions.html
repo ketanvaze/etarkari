@@ -1,0 +1,767 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>व्यापारी व्यवहार - eTarkari</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+</head>
+<body>
+
+<div class="vendor-main-grid" data-bill-no="{{ bill_no }}">
+
+    <!-- ================= LHS PANEL ================= -->
+    <div class="lhs-panel">
+
+        <div class="lhs-top-grid">
+
+            <!-- Bill Details -->
+            <div class="panel bill-panel panel-bordered">
+                <h3>बिल Details:</h3>
+
+                <div class="inline-row">
+                    <label>बिल नं:</label>
+                    <input type="text"
+                       value="{{ '%02d'|format(bill_no) }}"
+                       disabled
+                       class="bill-no">
+                </div>
+
+                <div class="inline-row two-cols">
+                    <div class="inline-pair">
+                        <label>व्यापारी:</label>
+                        <select id="vendorSelect" {% if bill_header %}disabled{% endif %}>
+
+                            <!-- Placeholder -->
+                            <option value="" disabled hidden
+                                {% if not bill_header %}selected{% endif %}>
+                                निवडा
+                            </option>
+
+                            <!-- vendor options -->
+                            {% for vendor in vendors %}
+                                <option value="{{ vendor.vendor_id }}"
+                                    {% if bill_header and vendor.vendor_id == bill_header.vendor_id %}
+                                        selected
+                                    {% endif %}>
+                                    {{ vendor.vendor_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="inline-pair">
+                        <label>शेतीमाल:</label>
+                        <select id="itemSelect" disabled>
+                            <option value="" disabled selected hidden>निवडा</option>
+                            {% for item in items %}
+                                <option value="{{ item.item_id }}"
+                                        data-aadat="{{ item.aadat }}">
+                                    {{ item.item_name }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <div class="inline-row two-cols">
+                    <div class="inline-pair">
+                        <label>वजन / नग:</label>
+                        <input type="number" id="qtyInput" disabled>
+                    </div>
+
+                    <div class="inline-pair">
+                        <label>दर:</label>
+                        <input type="number" id="rateInput" disabled>
+                    </div>
+                </div>
+                <!-- Buttons -->
+                <div class="inline-row" style="margin-top:8px; justify-content: flex-end;">
+                    <button id="addItemBtn" class="btn-action" type="button">बिलामध्ये समावेश करा</button>
+                    <button id="removeItemBtn" class="btn-action" type="button" disabled style="margin-left:0px;">बिलातून काढा</button>
+                </div>
+            </div>
+
+            <!-- नोंद व्यवस्थापन -->
+            <div class="panel panel-bordered">
+                <h3>नोंद व्यवस्थापन:</h3>
+                <div class="links-grid">
+                    <a href="{{ url_for('vendor_add') }}">➕ नवीन व्यापारी</a>
+                    <a href="{{ url_for('vendor_list') }}">✏️ व्यापारी बदला</a>
+                    <a href="{{ url_for('item_add') }}">➕ नवीन शेतीमाल</a>
+                    <a href="{{ url_for('item_list') }}">✏️ शेतीमाल बदला</a>
+                </div>
+            </div>
+        </div>
+
+        <!-- शेतीमाल Details -->
+        <div class="panel item-panel panel-bordered">
+            <h3>शेतीमाल Details:</h3>
+
+            <div class="item-content">
+
+                <!-- A) Scrollable Item Table -->
+                <div class="item-table-wrapper">
+                    <table class="item-table">
+                        <thead>
+                            <tr>
+                                <th>क्र. नं</th>
+                                <th>शेतीमाल</th>
+                                <th>वजन / नग</th>
+                                <th>दर</th>
+                                <th>किंमत</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemTableBody">
+                            {% for d in draft_items %}
+                            <tr data-draft-id="{{ d.draft_id }}" data-aadat="{{ d.aadat }}">
+                                <td>{{ loop.index }}</td>
+                                <td>{{ d.item_name }}</td>
+                                <td>{{ "%.2f"|format(d.qty) }}</td>
+                                <td>{{ "%.2f"|format(d.rate) }}</td>
+                                <td>{{ "%.2f"|format(d.price) }}</td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- B) Right Charges Panel -->
+                <div class="charges-panel">
+
+                    <div class="inline-row">
+                        <label>मागील बाकी:</label>
+                        <input type="number" id="pendingAmount" disabled>
+                    </div>
+
+                    <div class="inline-row">
+                        <label>आडत:</label>
+                        <input type="number" id="aadat" disabled>
+                    </div>
+                </div>
+            </div>
+
+            <!-- C) Bottom Totals -->
+            <div class="item-footer">
+                <div class="inline-row three-cols">
+                    <div class="inline-pair">
+                        <label>एकूण मालाची रक्कम:</label>
+                        <input type="number" id="grossAmount" disabled>
+                    </div>
+
+                    <div class="inline-pair">
+                        <label>एकूण देयक:</label>
+                        <input type="number" id="netAmount" disabled>
+                    </div>
+
+                    <div class="inline-pair">
+                        <label>जमा रक्कम:</label>
+                        <input type="number" id="paidAmount" disabled>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- ================= RHS PANEL ================= -->
+    <div class="rhs-panel panel panel-bordered">
+        <div class="panel-header">
+            <h3>बिल Preview:</h3>
+
+            <div class="preview-actions">
+                <button id="printThermalBtn"
+                        class="icon-btn"
+                        disabled
+                        title="Print (Thermal)">
+                    🖨️
+                </button>
+
+                <span class="tooltip-wrapper" title="Send to Whatsapp Coming soon">
+                    <button class="icon-btn disabled" disabled>
+                        📲
+                    </button>
+                </span>
+            </div>
+
+        </div>
+
+        <div class="pdf-preview">
+            <iframe id="billPreviewFrame"
+                    style="width:100%; height:100%; border:none;">
+            </iframe>
+        </div>
+
+        <div class="bottom-buttons">
+            <button id="finalizeBillBtn" class="btn-action btn-final">बिल तयार करा</button>
+            <button class="btn-action btn-cancel"
+                    type="button"
+                    onclick="window.location.href=this.dataset.url"
+                    data-url="{{ url_for('dashboard') }}">
+                Exit
+            </button>
+        </div>
+    </div>
+</div>
+
+<div id="successPopup" class="success-popup hidden">
+    ✅ बिल यशस्वीरित्या Save झाले.
+</div>
+
+<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    // Default thermal paper size = 80 mm
+    if (!localStorage.getItem("thermalPaper")) {
+        localStorage.setItem("thermalPaper", "80");
+    }
+
+    // 🔥 INIT SELECT2 FIRST
+    $("#vendorSelect").select2({
+        placeholder: "व्यापारी शोधा...",
+        width: "100%",
+        allowClear: true
+    });
+
+    $("#itemSelect").select2({
+        placeholder: "शेतीमाल शोधा...",
+        width: "100%"
+    });
+
+    // 🔒 item disabled initially
+    $("#itemSelect").prop("disabled", true);
+
+    // ===== Main Script =====
+
+    let BILL_NO = parseInt(
+        document.querySelector(".vendor-main-grid").dataset.billNo,
+        10
+    );
+
+    let FINALIZED_BILL_NO = null;   // 🔥 holds last finalized bill for printing
+
+    /* ===== BILL DETAILS ===== */
+    const vendorSelect = document.getElementById("vendorSelect");
+    const itemSelect   = document.getElementById("itemSelect");
+    const qtyInput     = document.getElementById("qtyInput");
+    const rateInput    = document.getElementById("rateInput");
+
+    // Prevent invalid characters in Qty & Rate
+    allowOnlyNumbers(qtyInput);
+    allowOnlyNumbers(rateInput);
+    blockInvalidPaste(qtyInput);
+    blockInvalidPaste(rateInput);
+
+    /* ===== BUTTONS ===== */
+    const addItemBtn    = document.getElementById("addItemBtn");
+    const removeItemBtn = document.getElementById("removeItemBtn");
+
+    /* ===== Print and Send to Whatsapp Buttons ====== */
+    const printBtn = document.getElementById("printThermalBtn");
+
+    /* ===== CHARGES ===== */
+    const aadat        = document.getElementById("aadat");
+    const pendingAmount = document.getElementById("pendingAmount");
+    const paidAmount    = document.getElementById("paidAmount");
+    const grossAmount  = document.getElementById("grossAmount");
+    const netAmount    = document.getElementById("netAmount");
+
+    allowOnlyDecimal(paidAmount);
+    pendingAmount.readOnly = true;
+
+    grossAmount.readOnly = true;
+    netAmount.readOnly = true;
+
+    const tableBody = document.getElementById("itemTableBody");
+
+    let rowCounter = tableBody.children.length;
+    let selectedRows = new Set();
+
+    const chargeFields = [
+        grossAmount, netAmount
+    ];
+
+    /* ================= ROW SELECTION (WORKS FOR OLD + NEW ROWS) ================= */
+    tableBody.addEventListener("click", function (e) {
+        const row = e.target.closest("tr");
+        if (!row) return;
+
+        if (!e.ctrlKey) {
+            selectedRows.forEach(r => r.classList.remove("row-selected"));
+            selectedRows.clear();
+        }
+
+        if (selectedRows.has(row)) {
+            row.classList.remove("row-selected");
+            selectedRows.delete(row);
+        } else {
+            row.classList.add("row-selected");
+            selectedRows.add(row);
+        }
+    });
+
+    /* ================= INITIAL STATE ================= */
+    if (rowCounter > 0) {
+        $("#vendorSelect").prop("disabled", true).trigger("change");
+        $("#itemSelect").prop("disabled", false);
+        enableCharges();
+        updateGrossAmount();
+        calculateAadat();
+    } else {
+        resetBill();
+    }
+
+    /* ================= vendor SELECTION ================= */
+    $("#vendorSelect").on("select2:select", function () {
+
+        if (!this.value) {
+            resetBill();
+            return;
+        }
+
+        // Enable item dropdown immediately
+        $("#itemSelect").prop("disabled", false).val(null).trigger("change");
+
+        // Fecth pending amount
+        fetch(`/vendor/pending/${this.value}/${BILL_NO}`)
+          .then(r => r.json())
+          .then(d => {
+              pendingAmount.value = d.pending_amount.toFixed(2);
+              pendingAmount.disabled = true;
+              calculateNetAmount();
+          });
+
+        // Lock vendor if items already exist
+        if (tableBody.children.length > 0) {
+            $("#vendorSelect").prop("disabled", true).trigger("change");
+            return;
+        }
+
+        qtyInput.disabled = true;
+        rateInput.disabled = true;
+        qtyInput.value = "";
+        rateInput.value = "";
+
+        // 🔥 Focus to Item dropdown
+        setTimeout(() => $("#itemSelect").select2("open"), 150);
+    });
+
+    $("#vendorSelect").on("select2:clear", function () {
+        resetBill();
+    });
+
+    /* ================= ITEM SELECTION ================= */
+    $("#itemSelect").on("select2:select", function () {
+        const enabled = !!this.value;
+        qtyInput.disabled = false;
+        rateInput.disabled = false;
+
+        // 🔥 Focus to Qty input
+        qtyInput.focus();
+    });
+
+    /* ================= ADD ITEM ================= */
+    addItemBtn.addEventListener("click", function () {
+
+        const qty   = parseFloat(qtyInput.value);
+        const rate  = parseFloat(rateInput.value);
+
+        if (!itemSelect.value ) {
+            alert("कृपया शेतीमाल निवडा");
+            $("#itemSelect").select2("open");
+            return;
+        }
+
+        if (!qty || qty <= 0) {
+            alert("वजन / नग 0 पेक्षा जास्त असावे");
+            qtyInput.focus();
+            return;
+        }
+
+        if (!rate || rate <= 0) {
+            alert("दर 0 पेक्षा जास्त असावा");
+            rateInput.focus();
+            return;
+        }
+
+        const price = qty * rate;
+
+        const selectedOption = itemSelect.options[itemSelect.selectedIndex];
+        const aadatValue = parseFloat(selectedOption.dataset.aadat || 0);
+
+        fetch("/draft/add-vendor-item", {
+            method: "POST",
+            credentials: "same-origin",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                bill_no: BILL_NO,
+                vendor_id: vendorSelect.value,
+                item_id: itemSelect.value,
+                item_name: selectedOption.text,
+                qty: qty,
+                rate: rate,
+                price: price
+            })
+        })
+        .then(res => res.json())
+        .then(resp => {
+            if (resp.status !== "ok") {
+                alert("Draft save failed");
+                return;
+            }
+
+            rowCounter++;
+
+            const row = document.createElement("tr");
+            row.dataset.draftId = resp.draft_id;
+            row.dataset.aadat = aadatValue;
+
+            row.innerHTML = `
+                <td>${rowCounter}</td>
+                <td>${selectedOption.text}</td>
+                <td>${qty}</td>
+                <td>${rate}</td>
+                <td>${price.toFixed(2)}</td>
+            `;
+
+            tableBody.appendChild(row);
+
+            $("#vendorSelect").prop("disabled", true).trigger("change");
+            updateGrossAmount();
+            enableCharges();
+            calculateAadat();
+            calculateNetAmount();
+
+            qtyInput.value = "";
+            rateInput.value = "";
+            qtyInput.focus();
+        });
+    });
+
+    /* ================= DELETE ================= */
+    removeItemBtn.addEventListener("click", function () {
+        if (selectedRows.size === 0) {
+            alert("Select items to be removed (Ctrl + Click)");
+            return;
+        }
+
+        const draftIds = [];
+        selectedRows.forEach(row => draftIds.push(row.dataset.draftId));
+
+        fetch("/draft/delete-vendor-items", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ draft_ids: draftIds })
+        })
+        .then(res => res.json())
+        .then(resp => {
+            if (resp.status !== "ok") {
+                alert("Delete failed");
+                return;
+            }
+
+            selectedRows.forEach(row => tableBody.removeChild(row));
+            selectedRows.clear();
+
+            resequenceRows();
+            updateGrossAmount();
+            calculateAadat();
+            calculateNetAmount();
+
+            if (tableBody.children.length === 0) {
+                disableCharges();
+                $("#vendorSelect").prop("disabled", false).trigger("change");
+            }
+        });
+    });
+
+    // 🔥 Fetch pending amount if vendor already selected (page reload case)
+    (function restorePendingOnLoad() {
+        const vendorId = $("#vendorSelect").val();
+
+        if (vendorId) {
+            fetch(`/vendor/pending/${vendorId}/${BILL_NO}`)
+                .then(r => r.json())
+                .then(d => {
+                    pendingAmount.value = parseFloat(d.pending_amount || 0).toFixed(2);
+                    pendingAmount.disabled = true;
+
+                    // Enable paid amount if items already exist
+                    if (tableBody.children.length > 0) {
+                        paidAmount.disabled = false;
+                    }
+
+                    calculateNetAmount();
+                })
+                .catch(err => {
+                    console.error("Pending restore failed", err);
+                });
+        }
+    })();
+
+    /* ================= HELPERS ================= */
+
+    function resequenceRows() {
+        rowCounter = 0;
+        document.querySelectorAll("#itemTableBody tr").forEach(row => {
+            rowCounter++;
+            row.children[0].innerText = rowCounter;
+        });
+    }
+
+    function updateGrossAmount() {
+        let total = 0;
+        document.querySelectorAll("#itemTableBody tr").forEach(row => {
+            total += parseFloat(row.children[4].innerText);
+        });
+        grossAmount.value = total.toFixed(2);
+    }
+
+    function calculateAadat() {
+        let totalAadat = 0;
+
+        document.querySelectorAll("#itemTableBody tr").forEach(row => {
+            const price = parseFloat(row.children[4].innerText || 0);
+            const aadatPercent = parseFloat(row.dataset.aadat || 0);
+            const aadatAmount = price * aadatPercent / 100;
+            totalAadat += aadatAmount;
+        });
+
+        aadat.value = totalAadat.toFixed(2);
+    }
+
+    function calculateNetAmount() {
+        const gross = parseFloat(grossAmount.value || 0);
+        const aadatV = parseFloat(aadat.value || 0);
+        const pending = parseFloat(pendingAmount.value || 0);
+
+        const currentNet = gross + aadatV;
+
+        // Display total payable (for user understanding)
+        netAmount.value = (pending + currentNet).toFixed(2);
+    }
+
+    function enableCharges() {
+        aadat.disabled = true;
+
+        grossAmount.disabled = true;
+        netAmount.disabled = true;
+        paidAmount.disabled = false;
+
+        removeItemBtn.disabled = false;
+    }
+
+    function disableCharges() {
+        aadat.value = "";
+        grossAmount.value = "0";
+        netAmount.value = "0";
+        pendingAmount.value = "";
+        paidAmount.value = "";
+
+        paidAmount.disabled = true;
+        aadat.disabled = true;
+        grossAmount.disabled = true;
+        netAmount.disabled = true;
+
+        removeItemBtn.disabled = true;
+    }
+
+    function allowOnlyNumbers(input) {
+        input.addEventListener("keydown", function (e) {
+            if (
+                ["e", "E", "+", "-", ","].includes(e.key)
+            ) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    function allowOnlyDecimal(input) {
+        input.addEventListener("input", function () {
+            // Allow digits and one decimal point only
+            this.value = this.value.replace(/[^0-9.]/g, "");
+
+            // Prevent more than one decimal point
+            if ((this.value.match(/\./g) || []).length > 1) {
+                this.value = this.value.slice(0, -1);
+            }
+        });
+
+        // Prevent paste of invalid text
+        input.addEventListener("paste", function (e) {
+            const paste = (e.clipboardData || window.clipboardData).getData("text");
+            if (!/^\d*\.?\d*$/.test(paste)) {
+                e.preventDefault();
+            }
+        });
+    }
+
+    function blockInvalidPaste(input) {
+        input.addEventListener("paste", function (e) {
+            const pasted = (e.clipboardData || window.clipboardData).getData("text");
+
+            // Allow only digits and optional decimal
+            if (!/^\d+(\.\d+)?$/.test(pasted)) {
+                e.preventDefault();
+                alert("फक्त संख्या (number) टाका");
+                return;
+            }
+
+            // Prevent zero or negative
+            if (parseFloat(pasted) <= 0) {
+                e.preventDefault();
+                alert("0 किंवा त्यापेक्षा कमी मूल्य चालणार नाही");
+            }
+        });
+    }
+
+    function showSuccessBillPopup() {
+        const popup = document.getElementById("successPopup");
+        popup.classList.remove("hidden");
+
+        // Auto close after 2 seconds
+        setTimeout(() => {
+            popup.classList.add("hidden");
+        }, 2000);
+    }
+
+    function resetBill() {
+        $("#vendorSelect").prop("disabled", false).val(null).trigger("change");
+        $("#itemSelect").prop("disabled", true).val(null).trigger("change");
+        qtyInput.disabled = true;
+        rateInput.disabled = true;
+
+        vendorSelect.value = "";
+        itemSelect.value = "";
+        qtyInput.value = "";
+        rateInput.value = "";
+
+        tableBody.innerHTML = "";
+        rowCounter = 0;
+        selectedRows.clear();
+        disableCharges();
+    }
+
+    paidAmount.addEventListener("input", function () {
+        let paid = parseFloat(this.value || 0);
+        let net = parseFloat(netAmount.value || 0);
+
+        // ❌ Negative not allowed
+        if (paid < 0) {
+            this.value = "0.00";
+            paid = 0;
+        }
+
+        // ❌ Paid > Net not allowed
+        if (paid > net) {
+            this.value = net.toFixed(2);
+            paid = net;
+        }
+
+        // 🔥 Recalculate balance after payment
+        const balance = net - paid;
+
+        // (Optional) show live balance somewhere if you want
+        // document.getElementById("balanceAfterPayment").value = balance.toFixed(2);
+    });
+
+    document.getElementById("finalizeBillBtn").addEventListener("click", function () {
+
+        if (tableBody.children.length === 0) {
+            alert("बिल रिकामे आहे");
+            return;
+        }
+
+        if (!confirm("This bill will be permanently saved.\nIt can never be updated again.\n\nAre you sure to create bill?")) {
+            return; // User clicked Cancel
+        }
+
+        const gross = parseFloat(grossAmount.Value || 0);
+        const aadatV = parseFloat(aadat.value || 0);
+
+        fetch("/vendor-bill/finalize", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                bill_no: BILL_NO,
+                aadat: parseFloat(aadat.value || 0),
+                paid_amount: parseFloat(paidAmount.value || 0),
+                gross_amount: parseFloat(grossAmount.value || 0)
+            })
+        })
+        .then(r => r.json())
+        .then(r => {
+            if (r.status !== "ok") {
+                alert("ERROR: " + r.error);
+                return;
+            }
+
+            FINALIZED_BILL_NO = BILL_NO;
+
+            showSuccessBillPopup();
+            printBtn.disabled = false;
+
+            // Show bill preview (Load Printed bill)
+            document.getElementById("billPreviewFrame").src =
+                "/vendor-bill/print/" + FINALIZED_BILL_NO;
+
+            // Reset form
+            resetBill();
+
+            // Set new next bill number
+            fetch("/vendor/next-bill-no")
+                .then(r => r.json())
+                .then(d => {
+                    // Update visible bill no
+                    document.querySelector(".bill-no").value = d.bill_no.toString().padStart(2, "0");
+
+                    // Update JS variable
+                    BILL_NO = d.bill_no;
+
+                    // Update DOM data attribute
+                    document.querySelector(".vendor-main-grid").dataset.billNo = d.bill_no;
+                });
+        });
+    });
+
+    printBtn.addEventListener("click", function () {
+        if (!FINALIZED_BILL_NO) {
+            alert("No finalized bill to print");
+            return;
+        }
+
+        const paper = localStorage.getItem("thermalPaper") || "80";
+
+        // 2️⃣ Open print window
+        const win = window.open(
+            `/vendor-bill/print/${FINALIZED_BILL_NO}?paper=${paper}`,
+            "_blank",
+            "width=400,height=600"
+        )
+
+        if (!win) {
+            alert("Popup blocked. Please allow popups for printing.");
+            return;
+        }
+
+        // 4️⃣ Auto-print once loaded
+        win.onload = () => {
+            win.focus();
+            win.print();
+        };
+    });
+
+    document.addEventListener("keydown", function (e) {
+        if (e.key.toLowerCase() === "p" && !printBtn.disabled) {
+            e.preventDefault();
+            printBtn.click(); // 🔥 reuse same logic
+        }
+    });
+});
+
+</script>
+
+</body>
+</html>

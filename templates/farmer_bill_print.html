@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<title>Bill</title>
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.25;
+    margin: 0;
+}
+
+.center {
+    text-align: center;
+}
+
+.right {
+    text-align: right;
+}
+
+.bold {
+    font-weight: bold;
+}
+
+.box {
+    border: 1px solid black;
+    padding: 4px;
+}
+
+.line {
+    border-bottom: 1px solid black;
+    margin: 4px 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+}
+
+th, td {
+    border: 1px solid black;
+    padding: 3px;
+    font-size: 14px;
+}
+
+th {
+    text-align: center;
+}
+
+.gray {
+    background: #e0e0e0;
+    font-weight: bold;
+}
+
+.small {
+    font-size: 13px;
+}
+
+/* Common thermal rules */
+@media print {
+    body {
+        margin: 0;
+        padding: 0;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+
+    html {
+        font-size: 120%;  /* scale everything text-wise */
+    }
+
+    table {
+        font-size: 14px;   /* table text */
+    }
+
+    .bill-header {
+        margin-top: 0;
+        padding-top: 0;
+        line-height: 1.2;
+    }
+
+    .bill-header,
+    .bill-footer {
+        font-size: 15px;   /* headings slightly bigger */
+        font-weight: bold;
+    }
+
+    .bill-container {
+        width: 72mm;
+        margin: 0 auto;     /* center it */
+        padding: 2mm 1mm;
+        box-sizing: border-box;
+        height: auto;
+        overflow: visible;
+    }
+
+    .signature {
+        font-size: 13px;
+        margin-top: 0;
+    }
+
+    .cut-here {
+        page-break-after: auto; /* 🔥 allow natural cut */
+    }
+}
+
+</style>
+</head>
+<body>
+    <div class="bill-container">
+        <div class="center bold">
+        || श्री स्वामी समर्थ ||<br>
+        कृषि उत्पन्न बाजार समिती, वाई, ता. वाई <br>
+        <span style="font-size:14px">शिवांश ट्रेडिंग कंपनी</span><br>
+        कांदा, बटाटा, लसूण व तरकारी होलसेल मालाचे व्यापारी<br>
+        माळा नं. २, वाई मार्केट यार्ड<br>
+        मो. ९८७६५४३२१०
+        </div>
+
+        <div class="line"></div>
+            <div class="small">
+                <div style="display:flex; justify-content: space-between;">
+                    <div>
+                        <b>बिल नं:</b> <b>{{ bill.bill_no }}</b>
+                    </div>
+                    <div>
+                        <b>तारीख:</b>
+                        {{ bill.bill_date[8:10] }}-{{ bill.bill_date[5:7] }}-{{ bill.bill_date[0:4] }}
+                    </div>
+                </div>
+                <div style="margin-top:4px;">
+                    <b>शेतकऱ्याचे नाव:</b> <b>{{ bill.farmer_name }}</b>
+                </div>
+        </div>
+        <table>
+        <thead>
+        <tr>
+            <th>मालाचा प्रकार</th>
+            <th>वजन</th>
+            <th>दर</th>
+            <th>रक्कम</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for i in items %}
+        <tr>
+            <td>{{ i.item_name }}</td>
+            <td class="right">{{ "%.2f"|format(i.qty) }}</td>
+            <td class="right">{{ "%.2f"|format(i.rate) }}</td>
+            <td class="right">{{ "%.2f"|format(i.price) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="gray">
+            <td colspan="3">एकूण</td>
+            <td class="right">{{ "%.2f"|format(bill.gross_amount) }}</td>
+        </tr>
+        </tbody>
+        </table>
+
+        <table>
+        <tr><td>वजा खर्च</td><td></td></tr>
+        <tr><td>हमाली</td><td class="right">{{ "%.2f"|format(bill.hamali) }}</td></tr>
+        <tr><td>आडत</td><td class="right">{{ "%.2f"|format(total_aadat) }}</td></tr>
+        <tr><td>तोलाई</td><td class="right">{{ "%.2f"|format(bill.tolai) }}</td></tr>
+        <tr><td>मोटार भाडे</td><td class="right">{{ "%.2f"|format(bill.motor_bhade) }}</td></tr>
+        <tr><td>उचल</td><td class="right">{{ "%.2f"|format(bill.uchal) }}</td></tr>
+
+        <tr class="gray">
+            <td>एकूण वजा खर्च</td>
+            <td class="right">{{ "%.2f"|format(bill.total_charges) }}</td>
+        </tr>
+
+        <tr class="gray">
+            <td>एकूण रक्कम</td>
+            <td class="right">{{ "%.2f"|format(bill.net_amount) }}</td>
+        </tr>
+        </table>
+
+        <br>
+        <div class="right" style="margin-top:20px;">
+            सही
+        </div>
+
+        <div class="cut-here"></div>
+
+    </div>
+</body>
+</html>

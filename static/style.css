@@ -1,0 +1,1778 @@
+/* ================= GLOBAL ================= */
+html, body {
+    height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-y: hidden;   /* 🔥 NO SCROLL ANYWHERE */
+    background: #ffffff;
+}
+
+body {
+    font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+    background-color: #f2f6f3;
+    letter-spacing: 0.2px;
+    line-height: 1.5;
+}
+
+:root {
+    --control-height: 30px;
+    --control-radius: 8px;
+    --control-padding-x: 6px;
+}
+
+/* ================= AUTH PAGES ================= */
+
+body.auth-page {
+    background: url("images/bg_login.jpg") no-repeat center top;
+    background-size: cover;
+    background-color: #f4f4f4;
+}
+
+.auth-center {
+    height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 48vh;   /* 🔥 only login pages shift */
+}
+
+body.auth-page::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    background: rgba(200, 230, 200, 0.05);
+    z-index: -1;
+}
+
+/* Login / Register card */
+.login-container {
+    width: 360px;
+    margin: 20px auto;
+    padding: 4px 30px 30px 30px;
+    background: rgba(255, 255, 255, 0.92);
+    border-radius: 14px;
+    text-align: center;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+}
+
+.login-container a {
+    font-size: 16px;
+    font-weight: 500;
+}
+
+h2 {
+    margin-bottom: 20px;
+}
+
+/* Global input appearance (NO margin here) */
+input,
+select {
+    width: 100%;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+    box-sizing: border-box;
+}
+
+/* Auth page spacing */
+.login-container input,
+.login-container select {
+    margin-bottom: 14px;
+}
+
+/* Password eye */
+.password-wrapper {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.password-wrapper input {
+    flex: 1;
+}
+
+.eye {
+    cursor: pointer;
+    font-size: 18px;
+    user-select: none;
+}
+
+.eye-placeholder {
+    width: 22px;
+}
+
+
+/* Buttons */
+.button-row {
+    display: flex;
+    gap: 10px;
+    margin-top: 10px;
+}
+
+button {
+    flex: 1;
+    padding: 10px;
+    border: none;
+    border-radius: 8px;
+    font-size: 15px;
+    cursor: pointer;
+}
+
+button[type="submit"] {
+    background-color: #8fd19e;
+    color: #1f3d2b;
+}
+
+button[type="submit"]:hover {
+    background-color: #7acb8d;
+}
+
+button[type="button"] {
+    background-color: #9fd3f6;
+    color: #0b3c5d;
+}
+
+button[type="button"]:hover {
+    background-color: #88c6ef;
+}
+/* Flash messages */
+.flash {
+    padding: 10px;
+    margin-bottom: 15px;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.flash.success {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background-color: #d4edda;
+    color: #155724;
+    padding: 12px;
+    border-radius: 8px;
+    font-weight: bold;
+}
+
+.flash.success button {
+    background: #28a745;
+    color: white;
+    border: none;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+.flash.error {
+    background-color: #f8d7da;
+    color: #721c24;
+}
+
+/* ============== GLOBAL MOBILE SUPPORT ============== */
+
+@media (max-width: 768px) {
+
+    body {
+        font-size: 14px;
+    }
+
+    .container, .report-container {
+        padding: 10px;
+        width: 100%;
+    }
+
+    table {
+        font-size: 12px;
+    }
+
+    .btn {
+        width: 100%;
+        margin-bottom: 8px;
+    }
+}
+
+/* ================= DASHBOARD ================= */
+
+.dashboard-container {
+    width: 420px;
+    margin: 100px auto;
+    padding: 20px;
+    background: #D6D5F7;
+    border-radius: 12px;
+    text-align: center;
+}
+
+.dashboard-container h2 {
+    margin-bottom: 25px;
+}
+
+.dashboard-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 18px;
+}
+
+.dash-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 70px;
+    font-size: 18px;
+    border-radius: 16px;
+    text-decoration: none;
+    font-weight: bold;
+    color: black;
+    border: 1px solid #1f3d5c;
+
+    /* The "Aesthetic" Magic: Shadows */
+    /* A subtle shadow that mimics natural light */
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                0 2px 4px -1px rgba(0, 0, 0, 0.06);
+
+    /* Smooth Transition for the hover effect */
+    transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    cursor: pointer;
+}
+
+/* Icon Container Styling */
+.dash-btn i, .dash-btn svg {
+    font-size: 22px;
+    opacity: 0.85;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+
+/* Hover Enhancements */
+.dash-btn:hover {
+    transform: translateY(-4px) scale(1.02);
+    box-shadow: 0 20px 25px -5px rgba(31, 61, 92, 0.4);
+}
+
+/* Icon Animation on Hover */
+.dash-btn:hover i, .dash-btn:hover svg {
+    transform: translateX(5px) rotate(-8deg);
+    opacity: 1;
+}
+
+.dash-btn.farmer { background-color: #a8d0ff; }
+.dash-btn.vendor { background-color: #ffab91; }
+.dash-btn.report { background-color: #fff59d; }
+.dash-btn.logout { background-color: #f7b2d9; }
+.dash-btn.farmer:hover { background-color: #7fb5f5; }/* Darker Blue */
+.dash-btn.vendor:hover { background-color: #e58567; }/* Darker Peach */
+.dash-btn.report:hover {background-color: #f2e161; } /* Darker Yellow */
+.dash-btn.logout:hover { background-color: #e887ba; }/* Darker Pink */
+
+/* ================= Farmer/Vendor/item List page ================ */
+.farmer-list-container {
+    width: 800px;
+    margin: 10px auto;
+    text-align: left;
+}
+
+.farmer-list-container h2 {
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+.vendor-list-container {
+    width: 800px;
+    margin: 10px auto;
+    text-align: left;
+}
+
+.vendor-list-container h2 {
+    text-align: center;
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+.item-list-container {
+    margin: 10px auto;
+}
+
+.item-list-container h2 {
+    margin: 0;
+    margin-bottom: 10px;
+}
+
+.report-container {
+    width: 1200px;
+    max-width: 1200px;
+    margin: 10px auto !important;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 20px);
+    box-sizing: border-box;
+    background-color: #D6D5F7;
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+/* Everything above table */
+.report-filter-row,
+.report-heading,
+.back-btn {
+    flex-shrink: 0;
+}
+
+/* Scroll only table body */
+.report-table-wrapper {
+    overflow-y: auto;
+    overflow-x: hidden;
+    margin-top: 10px;
+    width: 100%;
+    display: flex;
+    justify-content: center;
+}
+
+/* Sticky Table Header */
+.report-table thead th {
+    position: sticky;
+    top: 0;
+    background: #e6ecf5;
+    z-index: 5;
+    box-shadow: 0 2px 2px rgba(0,0,0,0.08);
+}
+
+/* ===== Vendor Wise Report – Single Row Layout ===== */
+
+.report-filter-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 10px 0 10px 0;
+}
+
+/* Date inputs smaller */
+.date-input {
+    width: 140px;
+    padding: 6px;
+    font-size: 14px;
+}
+
+/* Vendor dropdown wider */
+.vendor-select {
+    width: 280px;
+    padding: 6px 10px;
+    font-size: 16px;
+    font-family: "Noto Sans Devanagari", "Mangal", Arial, sans-serif;
+}
+
+/* Improve Marathi readability */
+.vendor-select option {
+    font-size: 16px;
+    font-family: "Noto Sans Devanagari", "Mangal", Arial, sans-serif;
+}
+
+.vendor-select {
+    width: 300px;
+}
+
+.date-input {
+    width: 120px;
+}
+
+.report-container .report-filter-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    flex-wrap: nowrap;     /* force single row */
+}
+
+/* Date inputs smaller */
+.report-container .report-filter-row input[type="date"] {
+    width: 130px !important;
+    min-width: 130px;
+}
+
+/* Vendor dropdown wider */
+.report-container .report-filter-row select {
+    width: 360px !important;
+    min-width: 360px;
+    font-family: 'Noto Sans Devanagari', 'Mangal', Arial, sans-serif;
+    font-size: 14px;
+}
+
+/* Show button fixed */
+.report-container .report-filter-row .show-btn {
+    width: 120px;
+    min-width: 120px;
+    padding: 6px 10px;
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+/* Style the horizontal line below the filter row */
+.report-divider {
+    border: 0;
+    border-top: 2px solid #d9534f; /* Red color as per your drawing */
+    margin: 0 10px 10px 10px;
+    width: auto;
+}
+
+.report-filter-row .field {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+/* 🔥 Override global 100% width */
+/* ===== Vendor Dropdown Fix ===== */
+.report-filter-row input,
+.report-filter-row select {
+    width: 340px !important;     /* slightly wider */
+    max-width: 340px;
+}
+
+/* If using Select2 */
+.report-filter-row .select2-container {
+    width: 340px !important;
+}
+
+.report-filter-row .select2-selection__rendered {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Date fields */
+.report-filter-row input[type="date"] {
+    width: 150px;
+}
+
+/* Vendor dropdown bigger */
+.report-filter-row select {
+    width: 300px;   /* enough for long names */
+}
+
+/* Show button */
+.show-btn {
+    padding: 10px 18px;     /* smaller horizontal padding */
+    font-size: 15px;
+    font-weight: 600;
+    min-width: unset;
+    white-space: nowrap;
+}
+
+/* ===== Force Report Table Layout ===== */
+.report-table {
+    width: 1000px !important;
+    table-layout: fixed;
+    border-collapse: collapse;
+    margin-bottom: 10px;
+}
+
+/* Bill No column small */
+.report-table th:nth-child(1),
+.report-table td:nth-child(1) {
+    width: 50px !important;
+    text-align: center;
+}
+
+.report-table th:nth-child(2),
+.report-table td:nth-child(2) {
+    width: 380px !important;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Date column fixed */
+.report-table th:nth-child(3),
+.report-table td:nth-child(3) {
+    width: 120px !important;
+    text-align: center;
+}
+
+/* Amount columns right aligned */
+.report-table th:nth-child(4),
+.report-table th:nth-child(5),
+.report-table th:nth-child(6),
+.report-table td:nth-child(4),
+.report-table td:nth-child(5),
+.report-table td:nth-child(6) {
+    text-align: right;
+    width: 150px !important;
+}
+
+/* ===================================================== */
+/*        Pending Amount Report – Compact Panel         */
+/* ===================================================== */
+
+/* Center the inline-block */
+body {
+    text-align: center;
+}
+
+.pending-panel * {
+    text-align: left;  /* reset inside */
+}
+
+/* ================= Sticky Header for List Pages ================= */
+.list-header {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    background: #D6D5F7;        /* same panel color */
+    padding-top: 6px;
+    padding-bottom: 10px;
+}
+
+.farmer-list-container th {
+    position: static;
+}
+
+.vendor-list-container th {
+    position: static;
+}
+
+/* Farmer/Vendor list table layout */
+.dashboard-container table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+/* Farmer/Vendor Name column */
+.dashboard-container table th:nth-child(1),
+.dashboard-container table td:nth-child(1) {
+    width: 45%;               /* 🔥 BIGGER column */
+}
+
+/* Other columns tighter */
+.dashboard-container table th:nth-child(2),
+.dashboard-container table td:nth-child(2) {
+    width: 15%;
+}
+
+.dashboard-container table th:nth-child(3),
+.dashboard-container table td:nth-child(3) {
+    width: 15%;
+}
+
+.dashboard-container table th:nth-child(4),
+.dashboard-container table td:nth-child(4) {
+    width: 10%;
+}
+
+.dashboard-container table th:nth-child(5),
+.dashboard-container table td:nth-child(5) {
+    width: 15%;
+}
+
+.dashboard-container table td:nth-child(1) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* ================= Sticky Table Columns ================= */
+.table-scroll {
+    max-height: calc(100vh - 180px); /* header + search */
+    overflow-y: auto;
+    scrollbar-gutter: stable;
+}
+
+.table-scroll thead th {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    color: #FFFFFF;
+    background: #7A7894;      /* MUST be solid */
+    white-space: nowrap;
+    box-shadow: 0 2px 0 #aaa; /* visual separation */
+}
+
+.table-scroll table {
+    border-collapse: separate;
+    border-spacing: 0;
+}
+
+/* ================= FARMER / VENDOR TRANSACTIONS ================= */
+.farmer-main-grid {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr;
+    height: 100vh;
+    max-height: 100vh;
+    gap: 10px;
+    padding: 10px;
+    background: #dbe9ff;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin: 0;
+}
+
+.vendor-main-grid {
+    display: grid;
+    grid-template-columns: 2.2fr 1fr;
+    height: 100vh;
+    max-height: 100vh;
+    gap: 10px;
+    padding: 10px;
+    background: #dbe9ff;
+    box-sizing: border-box;
+    overflow: hidden;
+    margin: 0;
+}
+
+.lhs-panel {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 10px;
+}
+
+.lhs-top-grid {
+    display: grid;
+    grid-template-columns: 1.6fr 0.8fr;
+    gap: 10px;
+}
+
+/* Panels */
+.panel {
+    background: #e6e6e6;
+    padding: 10px;
+    border-radius: 10px;
+}
+
+.panel h3 {
+    margin-top: 0;
+    padding: 6px 8px;
+    margin-bottom: 6px;
+    font-size: 15px;
+    color: #0b3c5d;
+    background: linear-gradient(to right, #eef5ff, #e0ecff);
+    border-bottom: 1px solid #b6cff5;
+    border-radius: 8px 8px 0 0;
+}
+
+.panel.panel-bordered {
+    border: 2px solid #70BBD4;
+}
+
+.rhs-panel.panel-bordered {
+    border-color: #1f3d5c;
+}
+
+/* ===== Add to Bill Button ===== */
+#addItemBtn {
+    background-color: #2ecc71;      /* Green */
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#addItemBtn:hover {
+    background-color: #27ae60;
+}
+
+/* ===== Remove from Bill Button ===== */
+#removeItemBtn {
+    background-color: #e74c3c;      /* Red */
+    color: white;
+    border: none;
+    padding: 8px 14px;
+    font-weight: bold;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+#removeItemBtn:disabled {
+    background-color: #f5b7b1;      /* Light red (disabled) */
+    cursor: not-allowed;
+}
+
+#removeItemBtn:hover:not(:disabled) {
+    background-color: #c0392b;
+}
+
+.links-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;   /* 2 columns */
+    gap: 8px;
+    margin-top: 6px;
+}
+
+.links-grid a {
+    font-size: 15px;
+    font-weight: 500;
+    padding: 6px 4px;
+}
+/* -------- BILL DETAILS (CRITICAL SECTION) -------- */
+
+.bill-panel {
+    font-size: 13px;
+}
+
+.bill-panel input,
+.bill-panel select {
+    margin-bottom: 0;        /* 🔥 IMPORTANT */
+    padding: 5px;
+    height: 30px;
+    font-size: 13px;
+    border-radius: 8px;
+}
+
+.bill-no {
+    width: 90px;
+}
+
+/* Inline layout */
+.inline-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 6px;
+}
+
+.inline-row.two-cols {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+}
+
+.inline-pair {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+}
+
+.inline-pair label {
+    white-space: nowrap;
+    line-height: 1;
+    font-size: 13px;
+}
+
+/* -------- ITEM DETAILS -------- */
+
+.item-panel table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.item-panel th,
+.item-panel td {
+    border: 1px solid #aaa;
+    padding: 4px;
+    text-align: center;
+}
+
+.charges-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 8px;
+    font-size: 13px;
+}
+
+.totals-row {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+}
+
+#grossAmount,
+#netAmount {
+    background-color: #f3f3f3;
+    font-weight: bold;
+    color: #2c3e50;
+    cursor: not-allowed;
+}
+
+/* -------- RHS / PREVIEW -------- */
+
+.rhs-panel {
+    background: #ffffff;
+    border-radius: 10px;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* ===== Bill Preview Header ===== */
+.panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.panel-header h3 {
+     margin: 0;
+     flex: 1;
+}
+/* ===== Icon Buttons Print and Send to Whatsapp ===== */
+.preview-actions {
+    display: flex;
+    gap: 8px;
+    margin-left: 10px;
+}
+
+.icon-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid #aaa;
+    background: #f5f5f5;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: allowed 0.15s ease;
+}
+
+/* Hover */
+.icon-btn:hover:not(:disabled) {
+    background: #d7ddff;
+    border-color: #4a6cf7;
+    transform: scale(1.08);
+}
+
+.icon-btn:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+/* Disabled */
+.icon-btn:disabled,
+.icon-btn.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    background: #e0e0e0;
+}
+
+.icon-btn[title] {
+    position: relative;
+}
+
+#printThermalBtn:not(:disabled) {
+    background: #d9f7df;
+    box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.6);
+    animation: pulseGlow 1.8s infinite;
+}
+
+@keyframes pulseGlow {
+    0% {
+        box-shadow: 0 0 0 0 rgba(40, 167, 69, 0.5);
+    }
+    70% {
+        box-shadow: 0 0 0 6px rgba(40, 167, 69, 0);
+    }
+    100% {
+        box-shadow: 0 0 0 0 rgba(40, 167, 69, 0);
+    }
+}
+
+.tooltip-wrapper {
+    display: inline-flex;
+}
+
+.pdf-preview {
+    flex: 1;
+    border: 1px dashed #aaa;
+    margin: 10px 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    overflow: hidden;
+}
+
+/* ===== BILL PREVIEW IFRAME ===== */
+#billPreviewFrame {
+    width: 100%;
+    height: 100%;
+    border: none;
+    overflow: auto;
+}
+
+/* ===== PREVIEW MODE (iframe & browser) ===== */
+body {
+    font-family: Arial, sans-serif;
+    font-size: 12px;
+    margin: 0;
+    padding: 0;
+}
+
+.bill-container {
+    width: 100%;
+    max-width: 100%;
+    margin: 0 auto;
+}
+
+/* ===== PRINT MODE ONLY ===== */
+@media print {
+
+    @page {
+        size: auto;
+        margin: 5mm;
+    }
+
+    body.paper-80 .bill-container {
+        width: 80mm;
+        font-size: 13px;
+    }
+
+    body.paper-58 .bill-container {
+        width: 58mm;
+        font-size: 11px;
+    }
+}
+
+/* Bottom buttons */
+.bottom-buttons {
+    display: flex;
+    justify-content: space-between;
+}
+
+.btn-success {
+    background: #4caf50;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+}
+
+.btn-danger {
+    background: #e53935;
+    color: white;
+    padding: 8px 16px;
+    border-radius: 8px;
+    border: none;
+}
+
+.help-text {
+    font-size: 12px;
+    color: #666;
+}
+
+/* === Global Label & Input Uniformity === */
+label {
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;      /* Prevent label wrapping */
+}
+
+input,
+select {
+    font-size: 14px;
+}
+
+/* Inline layouts */
+.inline-row label,
+.inline-pair label {
+    flex-shrink: 0;           /* Keep label on single line */
+}
+
+.wrap-label {
+    white-space: normal;
+}
+
+/* === INLINE FORMS INSIDE login-container (Farmer / Vendor / Item Add) === */
+/* Restore flex behavior */
+.login-container .inline-row.two-cols {
+    display: flex;          /* 🔥 override grid */
+    gap: 12px;
+}
+
+/* Remove auth-page spacing for inline inputs */
+.login-container .inline-row input,
+.login-container .inline-row select {
+    margin-bottom: 0;       /* 🔥 critical */
+}
+
+/* Ensure perfect vertical centering */
+.login-container .inline-row,
+.login-container .inline-pair {
+    display: flex;
+    align-items: center;
+}
+
+/* ===== ITEM DETAILS SECTION ===== */
+.item-panel {
+    display: flex;
+    flex-direction: column;
+}
+
+.item-toolbar {
+    display: flex;
+    gap: 12px;
+    margin-bottom: 8px;
+}
+
+.item-content {
+    display: grid;
+    grid-template-columns: 3fr 1.2fr;
+    gap: 12px;
+    flex: 1;
+}
+
+.item-table-wrapper {
+    border: 1px solid #aaa;
+    height: 360px;
+    overflow-y: auto;
+    background: white;
+}
+
+.item-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+.item-table th,
+.item-table td {
+    border-bottom: 1px solid #ddd;
+    padding: 4px 6px;
+    text-align: center;
+}
+
+.item-table th {
+    position: sticky;
+    top: 0;
+    background: #f0f0f0;
+}
+
+.charges-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+/* Default item footer (Farmer) */
+.item-footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    margin-top: auto;
+    gap: 20px;
+}
+
+/* ===== FIX: Vendor bottom totals full width ===== */
+/* Override item-footer grid for totals row */
+/* Vendor-specific footer layout */
+.vendor-main-grid .item-footer {
+    display: block;     /* override farmer behavior */
+}
+
+/* Keep three inputs in one row */
+.inline-row.three-cols {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    width: 100%;
+}
+
+/* Ensure children stretch */
+.inline-row.three-cols .inline-pair {
+    width: 100%;
+    flex: unset;             /* 🔥 cancel flex behavior */
+}
+
+/* Force inputs to occupy full column width */
+.inline-row.three-cols input {
+    width: 100% !important;
+    max-width: none !important;
+    box-sizing: border-box;
+}
+
+/* ===== RIGHT CHARGES PANEL REFINEMENTS ===== */
+.charges-panel .inline-row {
+    justify-content: flex-end;
+}
+
+.charges-panel label {
+    text-align: right;
+    width: 90px;           /* fixed label width */
+}
+
+.charges-panel input {
+    width: 90px;           /* ~8 digits */
+    text-align: right;
+    padding: 4px 6px;
+}
+
+/* ===== ITEM LIST TABLE – FINAL COLUMN WIDTHS ===== */
+
+/* Base width for Qty / Rate (fits "वजन / नग" in one line) */
+:root {
+    --qty-col-width: 9ch;        /* tuned for Marathi heading */
+}
+
+/* ===== HEADER ALIGNMENT (FORCED) ===== */
+.item-table thead th {
+    text-align: center !important;
+    white-space: nowrap;
+}
+
+/* Sr No – unchanged */
+.item-table th:nth-child(1),
+.item-table td:nth-child(1) {
+    width: 4ch;
+    text-align: center;
+}
+
+/* Item Name – flexible */
+.item-table th:nth-child(2),
+.item-table td:nth-child(2) {
+    width: auto;
+    text-align: left;
+}
+
+/* Weight / Qty */
+.item-table th:nth-child(3),
+.item-table td:nth-child(3) {
+    width: var(--qty-col-width);
+    text-align: right;
+    white-space: nowrap;         /* 🔥 prevent wrap */
+}
+
+/* Rate – same as Qty */
+.item-table th:nth-child(4),
+.item-table td:nth-child(4) {
+    width: var(--qty-col-width);
+    text-align: right;
+    white-space: nowrap;
+}
+
+/* Price – 1.6 × Qty width */
+.item-table th:nth-child(5),
+.item-table td:nth-child(5) {
+    width: calc(var(--qty-col-width) * 1.6);
+    text-align: right;
+    white-space: nowrap;
+}
+
+.row-selected {
+    background-color: #cce5ff;
+}
+
+/* ================= FINAL BILL BUTTONS ================= */
+.btn-final {
+    background: linear-gradient(135deg, #1b8f3b, #28c76f);
+    color: white;
+    font-weight: bold;
+    padding: 12px 22px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.btn-final:hover {
+    background: linear-gradient(135deg, #148233, #22b35f);
+    transform: scale(1.03);
+}
+
+/* Cancel button */
+.btn-cancel {
+    background: linear-gradient(135deg, #c0392b, #e74c3c);
+    color: white;
+    font-weight: bold;
+    padding: 12px 22px;
+    font-size: 16px;
+    border-radius: 6px;
+    border: none;
+    cursor: pointer;
+    margin-left: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.15);
+}
+
+.btn-cancel:hover {
+    background: linear-gradient(135deg, #a93226, #c0392b);
+    transform: scale(1.03);
+}
+
+/* ===== Farmer / Vendor List – Name Column Handling ===== */
+table {
+    table-layout: fixed;   /* 🔥 critical for ellipsis */
+}
+
+.farmer-name {
+    max-width: 220px;     /* adjust as you like */
+    width: 100%;
+    white-space: nowrap;   /* prevent wrapping */
+    overflow: hidden;      /* hide overflow */
+    text-overflow: ellipsis; /* show ... */
+    vertical-align: middle;
+}
+
+.vendor-name {
+    max-width: 220px;     /* adjust as you like */
+    width: 100%;
+    white-space: nowrap;   /* prevent wrapping */
+    overflow: hidden;      /* hide overflow */
+    text-overflow: ellipsis; /* show ... */
+    vertical-align: middle;
+}
+
+table th:last-child,
+table td:last-child {
+    width: 80px;
+    text-align: center;
+    white-space: nowrap;
+}
+
+/* ========= SEARCH BOX ========== */
+.search-box{
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 10px;
+}
+
+.search-box input{
+    flex: 1;
+}
+
+#clearSearch {
+    cursor: pointer;
+    font-size: 16px;
+    opacity: 0.6;
+}
+
+#clearSearch:hover {
+    opacity: 1;
+}
+
+.top-actions {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+}
+
+.top-actions a {
+    font-weight: bold;
+    font-size: 15px;
+    text-decoration: none;
+    color: #003366;
+}
+
+/* ================= SELECT2 – EXACT MATCH WITH INPUTS ================= */
+.select2-container {
+    width: 100% !important;
+    font-size: 13px;
+}
+
+/* Main selection box */
+.select2-container--default .select2-selection--single {
+    height: var(--control-height);
+    min-height: var(--control-height);
+
+    border: 1px solid #ccc;
+    border-radius: var(--control-radius);
+    background-color: #fff;
+
+    padding: 0 var(--control-padding-x);
+    box-sizing: border-box;
+
+    display: flex;
+    align-items: center;
+}
+
+/* Selected text */
+.select2-container--default
+.select2-selection--single
+.select2-selection__rendered {
+    padding: 0;
+    line-height: var(--control-height);
+    font-size: 13px;
+    color: #333;
+}
+
+/* Dropdown arrow */
+.select2-container--default
+.select2-selection--single
+.select2-selection__arrow {
+    height: var(--control-height);
+    width: 24px;
+    right: 4px;
+}
+
+/* Clear (×) button */
+.select2-selection__clear {
+    font-size: 16px;
+    margin-right: 6px;
+    line-height: var(--control-height);
+    color: #999;
+}
+
+.select2-selection__clear:hover {
+    color: #333;
+}
+
+/* Disabled state */
+.select2-container--default.select2-container--disabled
+.select2-selection--single {
+    background-color: #f3f3f3;
+    cursor: not-allowed;
+}
+
+/* ================= DROPDOWN ================= */
+
+.select2-dropdown {
+    border-radius: var(--control-radius);
+    border: 1px solid #bbb;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.12);
+}
+
+/* Search box inside dropdown */
+.select2-container--default
+.select2-search--dropdown
+.select2-search__field {
+    height: var(--control-height);
+    padding: 4px 6px;
+    border-radius: 6px;
+    border: 1px solid #ccc;
+    font-size: 13px;
+    box-sizing: border-box;
+}
+
+/* Options */
+.select2-results__option {
+    font-size: 13px;
+    padding: 6px 8px;
+}
+
+.select2-results__option--highlighted {
+    background-color: #cce5ff !important;
+    color: #003366;
+}
+
+.select2-results__option--selected {
+    background-color: #e6f0ff;
+}
+
+/* ===== FORCE PERFECT ROUNDING FOR SELECT2 ===== */
+
+.select2-container--default .select2-selection--single {
+    overflow: hidden; /* 🔥 THIS IS THE KEY */
+}
+
+/* Arrow must not affect curvature */
+.select2-container--default
+.select2-selection--single
+.select2-selection__arrow {
+    right: 6px;
+    width: 22px;
+}
+
+/* Ensure inner text never changes shape */
+.select2-container--default
+.select2-selection--single
+.select2-selection__rendered {
+    padding-left: 4px;
+    padding-right: 4px;
+}
+
+input,
+select,
+.select2-selection--single {
+    box-shadow: inset 0 1px 1px rgba(0,0,0,0.04);
+}
+
+/* ===== PERFECT CONTROL NORMALIZATION ===== */
+input,
+select,
+.select2-selection--single {
+    height: var(--control-height) !important;
+    border-radius: var(--control-radius) !important;
+    box-sizing: border-box !important;
+}
+
+/* Remove native number input styling differences */
+input[type="number"] {
+    appearance: textfield;
+    -moz-appearance: textfield;
+}
+
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.select2-results__option--highlighted {
+    color: #1f2d3d !important;
+}
+
+.success-popup {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: #28a745;
+    color: white;
+    padding: 12px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: bold;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+    z-index: 9999;
+    opacity: 1;
+    transition: opacity 0.4s ease, transform 0.4s ease;
+}
+
+.success-popup.hidden {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-10px);
+}
+
+/* ========== Common Action Button Size ================== */
+.btn-action {
+    height: 36px;
+    min-height: 36px;
+    padding: 0 18px;
+    font-size: 15px;
+    font-weight: bold;
+    border-radius: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+}
+
+.hidden {
+    display: none !important;
+}
+
+input[readonly] {
+    background-color: #f3f3f3;
+    cursor: not-allowed;
+    color: #555
+}
+
+/* ----- Back Buttons on reporting pages --------- */
+.back-btn {
+    display: inline-block;
+    padding: 8px 16px;
+    font-size: 15px;
+    font-weight: 500;
+    background-color: #444;
+    font-weight: 500;
+    color: white;
+    text-decoration: none;
+    border-radius: 8px;
+    transition: 0.2s ease;
+}
+
+.back-btn:hover {
+    background-color: #222;
+    transform: scale(1.04);
+}
+
+.print-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 10px 20px;
+    font-size: 18px;
+    font-weight: 600;
+    background-color: #90ee90;
+    color: black;
+    border: none;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: 0.2s ease;
+    text-decoration: none !important;
+}
+
+.print-btn:hover {
+    background-color: #2e6f40;
+    color: white;
+    transform: scale(1.03);
+    text-decoration: none !important;
+}
+
+.back-btn span,
+.print-btn span {
+    font-size: 16px;
+}
+
+.report-heading {
+    font-size: 22px;      /* bigger heading */
+    font-weight: 700;
+    margin: 10px 0 10px 0;
+}
+
+.report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 14px;
+    margin-top: 10px;
+}
+
+.report-table td.right {
+    font-weight: 500;
+}
+
+.report-table th,
+.report-table td {
+    border: 1px solid #444;
+    padding: 6px;
+}
+
+.report-table th {
+    background-color: #e6ecf5;
+    font-weight: 500;
+}
+
+.right {
+    text-align: right;
+}
+
+.sort-container {
+    margin-bottom: 18px;
+}
+
+.sort-btn {
+    display: inline-block;
+    padding: 6px 12px;
+    margin-right: 8px;
+    font-size: 12px;
+    background-color: #ddd;
+    color: #333;
+    text-decoration: none;
+    border-radius: 6px;
+    transition: 0.2s ease;
+}
+
+.sort-btn:hover {
+    background-color: #bbb;
+}
+
+.active-sort {
+    background-color: #444;
+    color: white;
+}
+/* ====================================================== */
+/*      THERMAL PRINT Vendor Pending Amount Report       */
+/* ====================================================== */
+
+.thermal-print {
+    display: none;
+}
+
+@media print {
+
+    body {
+        margin: 0;
+        padding: 0;
+        background: white !important;
+    }
+
+    /* Remove dashboard background & width */
+    .dashboard-container {
+        background: white !important;
+        width: auto !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* Hide screen layout completely */
+    .screen-layout {
+        display: none !important;
+    }
+
+    /* Show thermal layout */
+    .thermal-print {
+        display: block !important;
+        width: 72mm;
+        margin: 0 auto;
+        font-size: 14px;
+        font-family: 'Noto Sans Devanagari', Arial, sans-serif;
+        page-break-after: always;
+    }
+
+    .thermal-print table {
+        width: 100%;
+        border-collapse: collapse;
+    }
+
+    .thermal-print th,
+    .thermal-print td {
+        border: 1px solid black;
+        padding: 3px;
+        font-size: 14px;
+    }
+
+    .thermal-print .center {
+        text-align: center;
+    }
+
+    .thermal-print .right {
+        text-align: right;
+    }
+
+    .thermal-print .bold {
+        font-weight: bold;
+    }
+
+    .thermal-print .line {
+        border-bottom: 1px solid black;
+        margin: 4px 0;
+    }
+}
+
+@page {
+    size: 80mm auto;
+    margin: 0;
+}
+
+/* ===================================================== */
+/*          CLEAN PENDING AMOUNT REPORT (ISOLATED)      */
+/* ===================================================== */
+
+/* Page isolation */
+body.pending-page {
+    background: #f2f6f3;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding-top: 40px;
+}
+
+/* Outer wrapper */
+.pending-wrapper {
+    display: flex;
+    justify-content: center;
+}
+
+/* Card */
+.pending-card {
+    background: #D6D5F7;
+    padding: 18px 22px;
+    border-radius: 12px;
+    width: auto;
+    min-width: 320px;
+    box-sizing: border-box;
+}
+
+/* Title */
+.pending-title {
+    margin: 0;
+    margin-bottom: 4px;
+    text-align: center;
+    font-size: 18px;
+}
+
+.pending-date {
+    text-align: center;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+/* Table reset */
+.pending-table {
+    border-collapse: collapse !important;
+    table-layout: auto !important;
+    width: auto !important;
+    font-size: 14px;
+}
+
+/* Cells */
+.pending-table th,
+.pending-table td {
+    border: 1px solid #444;
+    padding: 6px 12px;
+    white-space: nowrap;
+}
+
+/* Header */
+.pending-table th {
+    background: #e6ecf5;
+}
+
+/* Alignments */
+.pending-table .right {
+    text-align: right;
+}
+
+.pending-table .bold {
+    font-weight: bold;
+}
+
+/* ============================= */
+/* FINAL FORCE – Pending Layout */
+/* ============================= */
+
+body.pending-page {
+    display: flex !important;
+    justify-content: center !important;
+    align-items: flex-start !important;
+    padding-top: 60px !important;
+    text-align: initial !important;
+}
+
+/* Kill global table rule */
+body.pending-page table {
+    table-layout: auto !important;
+    width: auto !important;
+}
+
+/* Prevent global table-layout: fixed */
+body.pending-page .pending-table {
+    table-layout: auto !important;
+    width: auto !important;
+}
+
+/* ===================================================== */
+/*         Pending Amount – WEB VIEW LAYOUT             */
+/* ===================================================== */
+
+.pending-web-container {
+    width: fit-content !important;
+    max-width: 600px !important;
+    margin: 40px auto !important;
+    background: #D6D5F7;
+    padding: 20px 24px;
+    border-radius: 12px;
+    box-sizing: border-box;
+}
+
+/* Narrow table */
+.pending-web-container .report-table {
+    width: auto !important;
+    margin: 0 auto;
+    table-layout: auto !important;
+}
+
+/* Prevent global fixed layout */
+.pending-web-container table {
+    table-layout: auto !important;
+}
+
+.pending-web-container .report-table th,
+.pending-web-container .report-table td {
+    border: 1px solid #ccc;
+    padding: 6px 12px;
+}
+
+/* ===================================================== */
+/* Pending Web View – Column Alignment & Width Fix      */
+/* ===================================================== */
+
+/* Right align + fixed width for pending column */
+.pending-web-container .report-table th:last-child,
+.pending-web-container .report-table td:last-child {
+    text-align: right !important;
+    width: 100px !important;
+    min-width: 100px !important;
+}
+
+.pending-web-container .report-table td:first-child {
+    max-width: 300px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

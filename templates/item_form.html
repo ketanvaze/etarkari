@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>शेतीमाल नोंद</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="login-container">
+    <h2>
+        {% if mode == "add" %}नवीन शेतीमाल{% else %}शेतीमाल बदल{% endif %}
+    </h2>
+
+    <!-- Success / Error Flash -->
+    <div class="flash success hidden" id="successFlash">
+        <span id="flashMessage"></span>
+        <span id="countdownText" style="margin-left:10px;">
+            (Redirecting in <b><span id="countdown">5</span></b> sec)
+        </span>
+        <button onclick="goToFarmerBill()" style="margin-left:10px;">OK</button>
+    </div>
+
+    <div class="flash error hidden" id="errorFlash"></div>
+
+    <form id="itemForm">
+
+        {% if item %}
+        <input type="hidden" name="item_id" value="{{ item.item_id }}">
+        {% endif %}
+
+        <!-- Item Name -->
+        <div class="inline-row">
+            <label>शेतीमाल नाव:</label>
+            <input type="text"
+                   name="item_name"
+                   placeholder="शेतीमाल नाव"
+                   value="{{ item.item_name if item }}"
+                   {% if mode == "edit" %}readonly{% endif %}
+                   required>
+        </div>
+
+        <!-- Aadat -->
+        <div class="inline-row">
+            <label>आडत:</label>
+            <input type="number"
+                   step="0.01"
+                   min="0"
+                   name="aadat"
+                   placeholder="आडत"
+                   value="{% if item and item.aadat %}{{ item.aadat }}{% endif %}">
+        </div>
+
+        <div class="help-text">
+            लागू नसल्यास रिकामे ठेवा
+        </div>
+
+        <!-- Action -->
+        <div class="button-row" style="margin-top: 12px;">
+            <button type="submit">
+                {% if mode == "add" %}Save{% else %}Update{% endif %}
+            </button>
+        </div>
+
+    </form>
+
+    <br>
+    <a href="{{ url_for('farmer_transactions') }}">⬅️ Back to Farmer Bill</a>
+</div>
+
+<script>
+function goToFarmerBill() {
+    window.location.href = "{{ url_for('farmer_transactions') }}";
+}
+
+let redirectTimer = null;
+
+function showSuccess(message) {
+    const flash = document.getElementById("successFlash");
+    const msg = document.getElementById("flashMessage");
+    const counter = document.getElementById("countdown");
+
+    if (redirectTimer) {
+        clearInterval(redirectTimer);
+        redirectTimer = null;
+    }
+
+    msg.textContent = message;
+    flash.classList.remove("hidden");
+
+    let seconds = 5;
+    counter.textContent = seconds;
+
+    const timer = setInterval(() => {
+        seconds--;
+        counter.textContent = seconds;
+
+        if (seconds <= 0) {
+            clearInterval(timer);
+            goToFarmerBill();
+        }
+    }, 1000);
+}
+
+function showError(message) {
+    const error = document.getElementById("errorFlash");
+    error.textContent = message;
+    error.classList.remove("hidden");
+}
+
+document.getElementById("itemForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    const formData = new FormData(this);
+
+    fetch("/items/add", {
+        method: "POST",
+        body: formData
+    })
+    .then(r => r.json())
+    .then(resp => {
+
+        if (resp.status === "exists_active") {
+            showError(resp.message);
+            return;
+        }
+
+        if (resp.status === "exists_deleted") {
+            if (confirm(resp.message)) {
+                fetch("/item/reactivate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        item_id: resp.item_id,
+                        aadat: document.querySelector('[name="aadat"]').value
+                    })
+                })
+                .then(r => r.json())
+                .then(r => {
+                    if (r.status === "reactivated") {
+                        showSuccess("शेतीमाल पुन्हा Activate केला.");
+                    } else {
+                        showError(r.message || "Reactivation failed");
+                    }
+                });
+            }
+            return;
+        }
+
+        // ✅ NEW ITEM
+        if (resp.status === "created") {
+            showSuccess("शेतीमाल यशस्वीरित्या जोडला.");
+            return;
+        }
+
+        // ✅ Updated
+        if (resp.status === "updated") {
+            showSuccess("शेतीमाल माहिती यशस्वीरित्या Update केली.");
+            return;
+        }
+    })
+    .catch(() => {
+        showError("काहीतरी चूक झाली.");
+    });
+});
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const success = document.getElementById("successFlash");
+    const error = document.getElementById("errorFlash");
+
+    if (success) success.classList.add("hidden");
+    if (error) error.classList.add("hidden");
+});
+</script>
+
+</body>
+</html>

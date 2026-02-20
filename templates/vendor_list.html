@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>व्यापारी यादी</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="dashboard-container vendor-list-container">
+    <div class="list-header">
+        <h2>व्यापारी यादी</h2>
+
+        <div class="top-actions">
+            <a href="{{ url_for('vendor_add') }}">➕ नवीन व्यापारी</a>
+            <a href="{{ url_for('vendor_transactions') }}">⬅️ Back to vendor Bill</a>
+        </div>
+        <div class="search-box">
+            <input type="text" id="vendorSearch" placeholder="🔍 व्यापारी शोधा...">
+            <span id="clearSearch" title="Clear">❌</span>
+        </div>
+    </div>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="flash {{ category }}">{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+
+    <div class="table-scroll">
+        <table style="width:100%; margin-top:15px;">
+            <thead>
+                <tr>
+                    <th>नाव</th>
+                    <th>मोबाईल</th>
+                    <th>गाव</th>
+                    <th>शिल्लक</th>
+                    <th>Action</th>
+                </tr>
+            </thead>
+
+            <tbody>
+                {% for f in vendors %}
+                <tr>
+                    <td class="vendor-name" title="{{ f.vendor_name }}">{{ f.vendor_name }}</td>
+                    <td>{{ f.vendor_mobile }}</td>
+                    <td>{{ f.vendor_city }}</td>
+                    <td>{{ "%.2f"|format(f.pending_amount) }}</td>
+                    <td>
+                        <a href="{{ url_for('vendor_edit', vendor_id=f.vendor_id) }}">✏️</a>
+                        <form method="POST"
+                              action="{{ url_for('vendor_delete', vendor_id=f.vendor_id) }}"
+                              style="display:inline"
+                              onsubmit="return confirm('Do you want to permanently delete?');">
+                            <button type="submit">🗑️</button>
+                        </form>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    <br>
+    </div>
+</div>
+
+<script>
+const searchInput = document.getElementById("vendorSearch");
+const clearBtn = document.getElementById("clearSearch");
+
+// 🔍 Live search
+searchInput.addEventListener("keyup", function () {
+    const keyword = this.value.toLowerCase();
+
+    document.querySelectorAll("table tr").forEach((row, index) => {
+        if (index === 0) return; // skip header
+        row.style.display = row.innerText.toLowerCase().includes(keyword)
+            ? ""
+            : "none";
+    });
+});
+
+// ❌ Clear search
+clearBtn.addEventListener("click", function () {
+    searchInput.value = "";
+    searchInput.focus();
+
+    document.querySelectorAll("table tr").forEach((row, index) => {
+        if (index === 0) return;
+        row.style.display = "";
+    });
+});
+
+// ⌨️ Press "/" to focus search
+document.addEventListener("keydown", function (e) {
+    if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+    }
+});
+</script>
+
+</body>
+</html>

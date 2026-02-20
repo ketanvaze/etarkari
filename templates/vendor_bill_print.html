@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+<meta charset="UTF-8">
+<title>Vendor Bill</title>
+<style>
+
+body {
+    font-family: Arial, sans-serif;
+    font-size: 14px;
+    line-height: 1.25;
+    margin: 0;
+}
+
+.center {
+    text-align: center;
+}
+
+.right {
+    text-align: right;
+}
+
+.bold {
+    font-weight: bold;
+}
+
+.box {
+    border: 1px solid black;
+    padding: 4px;
+}
+
+.line {
+    border-bottom: 1px solid black;
+    margin: 4px 0;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 4px;
+}
+
+th, td {
+    border: 1px solid black;
+    padding: 3px;
+    font-size: 14px;
+}
+
+th {
+    text-align: center;
+}
+
+.gray {
+    background: #e0e0e0;
+    font-weight: bold;
+}
+
+.small {
+    font-size: 13px;
+}
+
+/* Common thermal rules */
+@media print {
+    body {
+        margin: 0;
+        padding: 0;
+        font-size: 14px;
+        line-height: 1.35;
+    }
+
+    table {
+        font-size: 14px;   /* table text */
+    }
+
+    .bill-header {
+        margin-top: 0;
+        padding-top: 0;
+        line-height: 1.2;
+    }
+
+    .bill-header,
+    .bill-footer {
+        font-size: 15px;   /* headings slightly bigger */
+        font-weight: bold;
+    }
+
+    .bill-container {
+        width: 74mm;
+        margin: 0 auto;     /* center it */
+        padding: 2mm 1mm;
+        box-sizing: border-box;
+        height: auto;
+        overflow: visible;
+    }
+
+    .signature {
+        margin-top: 12px;
+    }
+
+    .cut-here {
+        page-break-after: auto; /* 🔥 allow natural cut */
+    }
+
+    .qr-section {
+        text-align: center;
+        margin-top: 8px;
+        margin-bottom: 6px;
+    }
+
+    .qr-box {
+        width: 30mm;
+        height: 30mm;
+        margin: 0 auto;
+    }
+
+    .qr-box img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+    }
+
+    .qr-text {
+        font-size: 12px;
+        margin-top: 4px;
+        font-weight: bold;
+    }
+}
+
+</style>
+</head>
+
+<body>
+    <div class="bill-container">
+        <div class="center bold">
+        || श्री स्वामी समर्थ ||<br>
+        कृषि उत्पन्न बाजार समिती, वाई, ता. वाई <br>
+        <span style="font-size:14px">शिवांश ट्रेडिंग कंपनी</span><br>
+        कांदा, बटाटा, लसूण व तरकारी होलसेल मालाचे व्यापारी<br>
+        माळा नं. २, वाई मार्केट यार्ड<br>
+        मो. ९८७६५४३२१०
+        </div>
+
+        <div class="line"></div>
+            <div class="small">
+                <div style="display:flex; justify-content: space-between;">
+                    <div>
+                        <b>बिल नं:</b> <b>{{ bill.bill_no }}</b>
+                    </div>
+                    <div>
+                        <b>तारीख:</b>
+                        {{ bill.bill_date[8:10] }}-{{ bill.bill_date[5:7] }}-{{ bill.bill_date[0:4] }}
+                    </div>
+                </div>
+                <div style="margin-top:4px;">
+                    <b>व्यापाऱ्याचे नाव:</b> <b>{{ bill.vendor_name }}</b>
+                </div>
+        </div>
+        <table>
+        <thead>
+        <tr>
+            <th>मालाचा प्रकार</th>
+            <th>वजन</th>
+            <th>दर</th>
+            <th>रक्कम</th>
+        </tr>
+        </thead>
+        <tbody>
+        {% for i in items %}
+        <tr>
+            <td>{{ i.item_name }}</td>
+            <td class="right">{{ "%.2f"|format(i.qty) }}</td>
+            <td class="right">{{ "%.2f"|format(i.rate) }}</td>
+            <td class="right">{{ "%.2f"|format(i.price) }}</td>
+        </tr>
+        {% endfor %}
+        <tr class="gray">
+            <td colspan="3">एकूण</td>
+            <td class="right">{{ "%.2f"|format(bill.gross_amount) }}</td>
+        </tr>
+        </tbody>
+        </table>
+
+        <table>
+            <tr><td>मागील बाकी</td><td class="right">{{ "%.2f"|format(opening_pending) }}</td></tr>
+            <tr><td>आडत</td><td class="right">{{ "%.2f"|format(bill.aadat) }}</td></tr>
+            <tr><td>सध्याचे बिल</td><td class="right">{{ "%.2f"|format(current_net) }}</td></tr>
+
+            <tr class="gray">
+                <td>एकूण देयक</td>
+                <td class="right">{{ "%.2f"|format(total_payable) }}</td>
+            </tr>
+
+            <tr><td>जमा रक्कम</td><td class="right">{{ "%.2f"|format(bill.paid_amount) }}</td></tr>
+
+            <tr class="bold">
+                <td>जमा नंतर बाकी</td>
+                <td class="right">{{ "%.2f"|format(closing_balance) }}</td>
+            </tr>
+        </table>
+
+        {% if upi_qr_path %}
+            <div class="line"></div>
+
+            <div class="qr-section">
+                <div class="qr-box">
+                    <img src="{{ upi_qr_path }}" alt="UPI QR" style="width:30mm; height:30mm;">
+                </div>
+                <div class="qr-text">
+                    Scan & Pay (UPI)
+                </div>
+            </div>
+        {% endif %}
+
+        <div class="line"></div>
+
+        <br>
+        <div class="right" style="margin-top:20px;">
+            सही
+        </div>
+
+        <div class="cut-here"></div>
+
+    </div>
+</body>
+</html>

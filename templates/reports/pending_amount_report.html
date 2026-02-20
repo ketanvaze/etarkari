@@ -1,0 +1,68 @@
+{% extends "dashboard.html" %}
+
+{% block container_class %}pending-web-container{% endblock %}
+
+{% block content %}
+
+<a href="{{ url_for('reports.reports_home') }}" class="back-btn">
+    <span>⬅️</span> Back to Reporting Home
+</a>
+
+<h3 class="report-heading">शिल्लक रक्कम अहवाल</h3>
+
+<div class="sort-container">
+    <a href="?sort=id"
+       class="sort-btn {% if sort == 'id' %}active-sort{% endif %}">
+       Vendor ID क्रमाने
+    </a>
+
+    <a href="?sort=amount"
+       class="sort-btn {% if sort == 'amount' %}active-sort{% endif %}">
+       रक्कमनुसार
+    </a>
+</div>
+
+<p style="font-size:14px; margin-bottom:8px;">
+    Date: {{ today }}
+</p>
+
+<div class="report-table-wrapper">
+    <table class="report-table">
+        <thead>
+            <tr>
+                <th>खरेदीदाराचे नाव</th>
+                <th class="right">शिल्लक रक्कम</th>
+            </tr>
+        </thead>
+
+        <tbody>
+            {% for row in data %}
+            <tr>
+                <td>{{ row["vendor_name"] }}</td>
+                <td class="right">
+                    {{ "%.2f"|format(row["pending_amount"]) }}
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+
+        <tfoot>
+            <tr>
+                <td><strong>एकूण</strong></td>
+                <td class="right">
+                    <strong>{{ "%.2f"|format(total_pending) }}</strong>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+</div>
+
+<br>
+
+<a href="{{ url_for('reports.pending_amount_print', sort=sort) }}"
+   target="_blank"
+   class="print-btn">
+    <span>🖨️</span> Print
+</a>
+
+{% endblock %}

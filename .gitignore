@@ -1,0 +1,22 @@
+# Virtual environment
+venv/
+.venv/
+
+# Python cache
+__pycache__/
+*.pyc
+
+# Database
+*.db
+*.sqlite3
+
+# Generated files
+static/vendor/bills/
+static/upi/
+
+# Environment files
+.env
+
+# OS files
+.DS_Store
+Thumbs.db

@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>शेतकरी नोंद</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="login-container">
+    <h2>
+        {% if mode == "add" %}नवीन शेतकरी{% else %}शेतकरी बदल{% endif %}
+    </h2>
+
+    <!-- Success / Error Flash -->
+    <div class="flash success hidden" id="successFlash">
+        <span id="flashMessage"></span>
+        <span id="countdownText" style="margin-left:10px;">
+            (Redirecting in <b><span id="countdown">5</span></b> sec)
+        </span>
+        <button onclick="goToFarmerBill()" style="margin-left:10px;">OK</button>
+    </div>
+
+    <div class="flash error hidden" id="errorFlash"></div>
+
+    <form id="farmerForm">
+
+        {% if farmer %}
+            <input type="hidden" name="farmer_id" value="{{farmer.farmer_id}}">
+        {% endif %}
+
+        <div class="inline-row">
+            <label>शेतकऱ्याचे नाव:</label>
+            <input type="text"
+                   name="farmer_name"
+                   placeholder="शेतकऱ्याचे नाव"
+                   value="{{ farmer.farmer_name if farmer }}"
+                   {% if mode == "edit" %}readonly{% endif %}
+                   required>
+        </div>
+
+        <div class="inline-row">
+            <label>मोबाईल:</label>
+            <input type="text" name="farmer_mobile"
+                   placeholder="१० अंकी मोबाईल नंबर"
+                   value="{{ farmer.farmer_mobile if farmer }}">
+        </div>
+
+        <div class="inline-row">
+            <label>गाव:</label>
+            <input type="text" name="farmer_city"
+                   placeholder="गाव"
+                   value="{{ farmer.farmer_city if farmer }}">
+        </div>
+
+        <div class="inline-row">
+            <label>प्रलंबित रक्कम:</label>
+            <input type="number" step="0.01" min="0"
+                   name="pending_amount"
+                   placeholder="शिल्लक रक्कम"
+                   value="{% if farmer and farmer.pending_amount %}{{ farmer.pending_amount }}{% endif %}">
+        </div>
+
+        <div class="help-text">
+            मागील व्यवहारातून उरलेली रक्कम असल्यास भरा
+        </div>
+
+        <div class="button-row" style="margin-top: 12px;">
+            <button type="submit">
+                {% if mode == "add" %}Save{% else %}Update{% endif %}
+            </button>
+        </div>
+    </form>
+
+    <br>
+    <a href="{{ url_for('farmer_transactions') }}">⬅️ Back to Farmer Bill</a>
+</div>
+
+<script>
+function goToFarmerBill() {
+    window.location.href = "{{ url_for('farmer_transactions') }}";
+}
+
+let redirectTimer = null;
+function showSuccess(message) {
+    const flash = document.getElementById("successFlash");
+    const msg = document.getElementById("flashMessage");
+    const counter = document.getElementById("countdown");
+
+    if (redirectTimer) {
+        clearInterval(redirectTimer);
+        redirectTimer = null;
+    }
+
+    msg.textContent = message;
+    flash.classList.remove("hidden");
+
+    let seconds = 5;
+    counter.textContent = seconds;
+
+    const timer = setInterval(() => {
+        seconds--;
+        counter.textContent = seconds;
+
+        if (seconds <= 0) {
+            clearInterval(timer);
+            goToFarmerBill();
+        }
+    }, 1000);
+}
+
+function showError(message) {
+    const error = document.getElementById("errorFlash");
+    error.textContent = message;
+    error.classList.remove("hidden");
+}
+
+document.getElementById("farmerForm").addEventListener("submit", function (e) {
+    e.preventDefault();
+
+    document.getElementById("errorFlash").classList.add("hidden");
+
+    const mobileInput = document.querySelector('[name="farmer_mobile"]');
+    const mobile = mobileInput.value.trim();
+
+    // Mobile validation exactly 10 digits
+    if (mobile.length > 0 && mobile.length !== 10) {
+        showError("मोबाईल नंबर नेमका 10 अंकी असावा.");
+        mobileInput.focus();
+        return;
+    }
+
+    const formData = new FormData(this);
+
+    fetch("/farmers/add", {
+        method: "POST",
+        body: formData
+    })
+    .then(r => r.json())
+    .then(resp => {
+
+        // ❌ Active duplicate
+        if (resp.status === "exists_active") {
+            showError(resp.message);
+            return;
+        }
+
+        // ⚠ Deleted farmer → Reactivate
+        if (resp.status === "exists_deleted") {
+            if (confirm(resp.message)) {
+
+                const payload = {
+                    farmer_id: resp.farmer_id,
+                    farmer_mobile: document.querySelector('[name="farmer_mobile"]').value,
+                    farmer_city: document.querySelector('[name="farmer_city"]').value
+                };
+
+                fetch("/farmer/reactivate", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify(payload)
+                })
+                .then(r => r.json())
+                .then(resp => {
+                    if (resp.status === "reactivated") {
+                        showSuccess("शेतकरी पुन्हा सक्रिय केला.");
+                    } else {
+                        showError(resp.message || "Reactivation failed.");
+                    }
+                });
+            }
+            return;
+        }
+
+        // ✅ Created
+        if (resp.status === "created") {
+            showSuccess("शेतकरी यशस्वीरित्या जोडला.");
+        }
+
+        // ✅ Updated
+        if (resp.status === "updated") {
+            showSuccess("शेतकरी माहिती यशस्वीरित्या Update केली.");
+        }
+    })
+    .catch(() => {
+        showError("काहीतरी चूक झाली. पुन्हा प्रयत्न करा.");
+    });
+});
+</script>
+
+<script>
+const mobileInput = document.querySelector('input[name="farmer_mobile"]');
+
+// 🔐 HARD sanitize on every input (typing, IME, paste, autocomplete)
+mobileInput.addEventListener("input", function () {
+
+    // Remove everything except English digits
+    let cleaned = this.value.replace(/[^0-9]/g, "");
+
+    // Enforce max 10 digits
+    if (cleaned.length > 10) {
+        cleaned = cleaned.slice(0, 10);
+    }
+
+    // Update value only if changed
+    if (this.value !== cleaned) {
+        this.value = cleaned;
+    }
+});
+
+// Optional UX: block invalid paste alert
+mobileInput.addEventListener("paste", function (e) {
+    const pasted = (e.clipboardData || window.clipboardData).getData("text");
+
+    if (!/^[0-9]+$/.test(pasted)) {
+        e.preventDefault();
+        alert("मोबाईल नंबर फक्त इंग्रजी अंकांत (0–9) टाका");
+    }
+});
+
+// Max length safety
+mobileInput.setAttribute("maxlength", "10");
+</script>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+    const success = document.getElementById("successFlash");
+    const error = document.getElementById("errorFlash");
+
+    if (success) success.classList.add("hidden");
+    if (error) error.classList.add("hidden");
+});
+</script>
+
+<style>
+.hidden { display: none; }
+</style>
+
+</body>
+</html>

@@ -1,0 +1,20 @@
+{% extends "dashboard.html" %}
+
+{% block content %}
+
+<h2>अहवाल विभाग</h2>
+
+<a href="{{ url_for('reports.pending_amount_report') }}">
+    <button>शिल्लक रक्कम अहवाल</button>
+</a>
+
+<a href="{{ url_for('reports.vendor_wise_report') }}">
+    <button>तारखेनुसार अहवाल</button>
+</a>
+<br>
+<br>
+
+<a href="{{ url_for('dashboard') }}" class="back-btn">
+        <span>⬅️</span> Back to Main Menu</a>
+
+{% endblock %}

@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>eTarkari Login</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <div class="auth-center">
+        <div class="login-container">
+            <h1 style="margin-bottom:5px; color:#2f6b2f;">eTarkari_App Login</h1>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <div class="flash {{ category }}">
+                    {{ message }}
+                  </div>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="POST">
+                <!-- Username -->
+                <div class="password-wrapper">
+                    <input type="text" name="username" placeholder="Username" required>
+                    <span class="eye-placeholder"></span>
+                </div>
+
+                <!-- Password -->
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" placeholder="Password" required>
+                    <span class="eye" onclick="togglePassword()">👁</span>
+                </div>
+
+                <!-- Buttons -->
+                <div class="button-row">
+                    <button type="submit">Login</button>
+                    <button type="button" onclick="location.href='{{ url_for("register") }}'">
+                        Create Account
+                    </button>
+                </div>
+
+                <!-- ✅ Forgot password -->
+                <p style="margin-top:12px; font-size:13px;">
+                    Forgot your password?
+                    <a href="{{ url_for('forgot_password') }}">Reset here</a>
+                </p>
+
+            </form>
+        </div>
+    </div>
+
+    <script>
+    function togglePassword() {
+        const pwd = document.getElementById("password");
+        pwd.type = pwd.type === "password" ? "text" : "password";
+    }
+    </script>
+
+</body>
+</html>

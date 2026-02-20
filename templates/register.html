@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Create Account - eTarkari</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body class="auth-page">
+    <div class="auth-center">
+        <div class="login-container">
+            <h2>Create Account</h2>
+
+            {% with messages = get_flashed_messages(with_categories=true) %}
+              {% if messages %}
+                {% for category, message in messages %}
+                  <p class="flash {{ category }}">{{ message }}</p>
+                {% endfor %}
+              {% endif %}
+            {% endwith %}
+
+            <form method="POST" onsubmit="return validatePasswords()">
+
+                <!-- Username -->
+                <div class="password-wrapper">
+                    <input type="text" name="username" placeholder="Username" required>
+                    <span class="eye-placeholder"></span>
+                </div>
+
+                <!-- Password -->
+                <div class="password-wrapper">
+                    <input type="password" id="password" name="password" placeholder="Password" required>
+                    <span class="eye" onclick="togglePassword('password')">👁</span>
+                </div>
+
+                <!-- Confirm Password -->
+                <div class="password-wrapper">
+                    <input type="password" id="confirm_password" placeholder="Confirm Password" required>
+                    <span class="eye" onclick="togglePassword('confirm_password')">👁</span>
+                </div>
+
+                <button type="submit">Create Account</button>
+
+                <p style="margin-top:12px; font-size:13px;">
+                    Already have an account?
+                    <a href="{{ url_for('login') }}">Login</a>
+                </p>
+
+                <p id="error-msg" style="color:red; font-size:13px;"></p>
+            </form>
+        </div>
+        <script>
+        function togglePassword(fieldId) {
+            const field = document.getElementById(fieldId);
+            field.type = field.type === "password" ? "text" : "password";
+        }
+
+        function validatePasswords() {
+            const pwd = document.getElementById("password").value;
+            const confirmPwd = document.getElementById("confirm_password").value;
+            const errorMsg = document.getElementById("error-msg");
+
+            if (pwd !== confirmPwd) {
+                errorMsg.innerText = "Passwords do not match";
+                return false;
+            }
+            return true;
+        }
+        </script>
+    </div>
+</body>
+</html>

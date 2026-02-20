@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Title</title>
+</head>
+<body>
+    {% extends "dashboard.html" %}
+
+    {% block container_class %}report-container{% endblock %}
+
+    {% block content %}
+
+    <div style="text-align:center;">
+
+        <a href="{{ url_for('reports.reports_home') }}" class="back-btn">
+            <span>⬅️</span> Back to Reporting Home
+        </a>
+
+        <h3 class="report-heading">तारखेनुसार अहवाल</h3>
+
+    </div>
+    <form method="POST">
+
+        <div class="report-filter-row">
+
+            <label>तारखे पासून:</label>
+            <input type="date" name="from_date" class="date-input" value="{{ from_date }}">
+
+            <label>तारखे पर्यंत:</label>
+            <input type="date" name="to_date" class="date-input" value="{{ to_date }}">
+
+            <label>व्यापाऱ्याचे नाव:</label>
+            <select name="vendor_id" id="vendor" class="vendor-select">
+
+                <option value="">सर्व व्यापारी</option>
+
+                {% for v in vendors %}
+                    <option value="{{ v.vendor_id }}"
+                        {% if selected_vendor == v.vendor_id|string %}selected{% endif %}>
+                        {{ v.vendor_name }}
+                    </option>
+                {% endfor %}
+
+            </select>
+
+            <button type="submit" class="show-btn" id="showBtn">
+                Show Report
+            </button>
+
+        </div>
+
+    </form>
+
+    <script>
+    document.getElementById("vendor").addEventListener("change", function() {
+        document.getElementById("showBtn").disabled = this.value === "";
+    });
+    </script>
+
+    <hr class="report-divider">
+
+    {% if data %}
+    <div class="report-table-wrapper">
+        <table class="report-table">
+        <thead>
+            <tr>
+            <th>बिल क्र.</th>
+            <th>खरेदीदाराचे नाव</th>
+            <th>तारीख</th>
+            <th>एकूण रक्कम</th>
+            <th>जमा रक्कम</th>
+            <th>शिल्लक रक्कम</th>
+        </tr>
+        </thead>
+            <tbody>
+                {% for row in data %}
+                <tr>
+                    <td>{{ row["bill_no"] }}</td>
+                    <td>{{ row["vendor_name"] }}</td>
+                    <td>{{ row["bill_date"] }}</td>
+                    <td>{{ "%.2f"|format(row["net_amount"]) }}</td>
+                    <td>{{ "%.2f"|format(row["paid_amount"]) }}</td>
+                    <td>{{ "%.2f"|format(row["pending_amount"]) }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    {% endblock %}
+</body>
+</html>

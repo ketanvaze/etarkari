@@ -1,0 +1,25 @@
+{% extends "dashboard.html" %}
+
+{% block content %}
+
+<h2>स्वागत आहे, {{ username }}!</h2>
+
+<div class="dashboard-grid">
+    <a href="{{ url_for('farmer_transactions') }}" class="dash-btn farmer">
+        शेतकरी / Farmer
+    </a>
+
+    <a href="{{ url_for('vendor_transactions') }}" class="dash-btn vendor">
+        व्यापारी / Vendor
+    </a>
+
+    <a href="{{ url_for('reports.reports_home') }}" class="dash-btn report">
+        अहवाल / Reporting
+    </a>
+
+    <a href="{{ url_for('logout') }}" class="dash-btn logout">
+        Logout
+    </a>
+</div>
+
+{% endblock %}
