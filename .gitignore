@@ -1,6 +1,7 @@
 # Virtual environment
 venv/
 .venv/
+.idea/
 
 # Python cache
 __pycache__/
@@ -12,6 +13,7 @@ __pycache__/
 
 # Generated files
 static/vendor/bills/
+static/farmer/bills/
 static/upi/
 
 # Environment files
