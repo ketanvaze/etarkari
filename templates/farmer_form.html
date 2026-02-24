@@ -53,18 +53,6 @@
                    value="{{ farmer.farmer_city if farmer }}">
         </div>
 
-        <div class="inline-row">
-            <label>प्रलंबित रक्कम:</label>
-            <input type="number" step="0.01" min="0"
-                   name="pending_amount"
-                   placeholder="शिल्लक रक्कम"
-                   value="{% if farmer and farmer.pending_amount %}{{ farmer.pending_amount }}{% endif %}">
-        </div>
-
-        <div class="help-text">
-            मागील व्यवहारातून उरलेली रक्कम असल्यास भरा
-        </div>
-
         <div class="button-row" style="margin-top: 12px;">
             <button type="submit">
                 {% if mode == "add" %}Save{% else %}Update{% endif %}

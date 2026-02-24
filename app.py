@@ -583,7 +583,7 @@ def farmer_list():
     conn = get_connection()
     farmers = conn.execute(
         """
-        SELECT farmer_id, farmer_name, farmer_mobile, farmer_city, pending_amount
+        SELECT farmer_id, farmer_name, farmer_mobile, farmer_city
         FROM farmer_master
         WHERE user_id = ?
           AND is_active = 1
@@ -614,7 +614,6 @@ def farmer_add():
 
         mobile = request.form["farmer_mobile"].strip()
         city = request.form["farmer_city"].strip()
-        pending = request.form.get("pending_amount", 0) or 0
 
         conn = get_connection()
         cur = conn.cursor()
@@ -665,9 +664,9 @@ def farmer_add():
         ## New Farmer Registeration
         cur.execute(
             """
-            INSERT INTO farmer_master (user_id, farmer_name, farmer_mobile, farmer_city, pending_amount)
-            VALUES (?, ?, ?, ?, ?)
-            """, (session["user_id"], raw_name, mobile, city, pending)
+            INSERT INTO farmer_master (user_id, farmer_name, farmer_mobile, farmer_city)
+            VALUES (?, ?, ?, ?)
+            """, (session["user_id"], raw_name, mobile, city)
         )
         conn.commit()
         conn.close()
@@ -825,14 +824,42 @@ def vendor_add():
 
         ## Update vendor information
         if vendor_id:
+            # 🔎 Check if vendor has any finalized bills
+            cur.execute("""
+                    SELECT 1
+                    FROM bill_details_vendor
+                    WHERE vendor_id = ?
+                    LIMIT 1
+                """, (vendor_id,))
+            bill_exists = cur.fetchone()
+
+            # 🚨 If any bill exists → block pending update completely
+            if bill_exists:
+                cur.execute("""
+                    UPDATE vendor_master
+                    SET vendor_mobile = ?, vendor_city = ?
+                    WHERE vendor_id = ? AND user_id = ?
+                """, (mobile, city, vendor_id, session["user_id"])
+                )
+                conn.commit()
+                conn.close()
+                return jsonify(
+                    status="updated",
+                    message="व्यापारी माहिती यशस्वीरित्या Update केली."
+                )
+
+            # ✅ No bills yet → allow full update including pending
             cur.execute("""
                 UPDATE vendor_master
-                SET vendor_mobile = ?, vendor_city = ?
+                SET vendor_mobile = ?,
+                    vendor_city = ?,
+                    pending_amount = ?
                 WHERE vendor_id = ? AND user_id = ?
-            """, (mobile, city, vendor_id, session["user_id"])
-            )
+            """, (mobile, city, pending, vendor_id, session["user_id"]))
+
             conn.commit()
             conn.close()
+
             return jsonify(
                 status="updated",
                 message="व्यापारी माहिती यशस्वीरित्या Update केली."
@@ -894,17 +921,34 @@ def vendor_edit(vendor_id):
 
     conn = get_connection()
 
+    # Fetch vendor (CORRECT WAY)
     vendor = conn.execute("""
         SELECT * FROM vendor_master
         WHERE vendor_id = ? AND user_id = ?
     """, (vendor_id, session["user_id"])).fetchone()
-    conn.close()
 
     if not vendor:
+        conn.close()
         flash("व्यापारी सापडला नाही", "error")
         return redirect(url_for("vendor_list"))
 
-    return render_template("vendor_form.html", mode="edit", vendor=vendor)
+    # 🔎 Check if bills exist
+    bill_exists = conn.execute("""
+        SELECT 1 FROM bill_details_vendor
+        WHERE vendor_id = ?
+        LIMIT 1
+    """, (vendor_id,)).fetchone()
+
+    has_bill = bill_exists is not None
+
+    conn.close()
+
+    return render_template(
+        "vendor_form.html",
+        mode="edit",
+        vendor=vendor,
+        has_bill=has_bill
+    )
 
 @app.route("/vendors/delete/<int:vendor_id>", methods=["POST"])
 def vendor_delete(vendor_id):
@@ -1322,11 +1366,15 @@ def finalize_vendor_bill():
             WHERE user_id = ? AND bill_no = ?
         """, (session["user_id"], bill_no)).fetchall()
 
-        if not draft_rows:
+        if not draft_rows and paid_amount <= 0:
             conn.rollback()
-            return jsonify(status="empty"), 400
+            return jsonify(status="error", error="बिल रिकामे आहे."), 400
 
-        vendor_id = draft_rows[0]["vendor_id"]
+        if draft_rows:
+            vendor_id = draft_rows[0]["vendor_id"]
+        else:
+            # Payment-only bill: get vendor_id from request
+            vendor_id = data.get("vendor_id")
 
         # Get Actual Previous Pending Amount form Database
         row = conn.execute("""

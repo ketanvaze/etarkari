@@ -34,7 +34,6 @@
                     <th>नाव</th>
                     <th>मोबाईल</th>
                     <th>गाव</th>
-                    <th>शिल्लक</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -45,7 +44,6 @@
                     <td class="farmer-name" title="{{ f.farmer_name }}">{{ f.farmer_name }}</td>
                     <td>{{ f.farmer_mobile }}</td>
                     <td>{{ f.farmer_city }}</td>
-                    <td>{{ "%.2f"|format(f.pending_amount) }}</td>
                     <td>
                         <a href="{{ url_for('farmer_edit', farmer_id=f.farmer_id) }}">✏️</a>
                         <form method="POST"

@@ -33,7 +33,7 @@
             <label>व्यापाऱ्याचे नाव:</label>
             <input type="text"
                    name="vendor_name"
-                   placeholder="शेतकऱ्याचे नाव"
+                   placeholder="व्यापाऱ्याचे नाव"
                    value="{{ vendor.vendor_name if vendor }}"
                    {% if mode == "edit" %}readonly{% endif %}
                    required>
@@ -58,7 +58,8 @@
             <input type="number" step="0.01" min="0"
                    name="pending_amount"
                    placeholder="शिल्लक रक्कम"
-                   value="{% if vendor and vendor.pending_amount %}{{ vendor.pending_amount }}{% endif %}">
+                   value="{% if vendor and vendor.pending_amount %}{{ vendor.pending_amount }}{% endif %}"
+                   {% if mode == "edit" and has_bill %}readonly{% endif %}>
         </div>
 
         <div class="help-text">

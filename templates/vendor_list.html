@@ -34,7 +34,7 @@
                     <th>नाव</th>
                     <th>मोबाईल</th>
                     <th>गाव</th>
-                    <th>शिल्लक</th>
+                    <th class="right">शिल्लक रक्कम</th>
                     <th>Action</th>
                 </tr>
             </thead>
@@ -45,7 +45,7 @@
                     <td class="vendor-name" title="{{ f.vendor_name }}">{{ f.vendor_name }}</td>
                     <td>{{ f.vendor_mobile }}</td>
                     <td>{{ f.vendor_city }}</td>
-                    <td>{{ "%.2f"|format(f.pending_amount) }}</td>
+                    <td class="right">{{ "%.2f"|format(f.pending_amount) }}</td>
                     <td>
                         <a href="{{ url_for('vendor_edit', vendor_id=f.vendor_id) }}">✏️</a>
                         <form method="POST"

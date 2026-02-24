@@ -68,7 +68,7 @@
             <th>बिल क्र.</th>
             <th>खरेदीदाराचे नाव</th>
             <th>तारीख</th>
-            <th>एकूण रक्कम</th>
+            <th>एकूण रक्कम</th><th>एकूण देयक</th>
             <th>जमा रक्कम</th>
             <th>शिल्लक रक्कम</th>
         </tr>
@@ -80,6 +80,7 @@
                     <td>{{ row["vendor_name"] }}</td>
                     <td>{{ row["bill_date"] }}</td>
                     <td>{{ "%.2f"|format(row["net_amount"]) }}</td>
+                    <td>{{ "%.2f"|format(row["total_amount"]) }}</td>
                     <td>{{ "%.2f"|format(row["paid_amount"]) }}</td>
                     <td>{{ "%.2f"|format(row["pending_amount"]) }}</td>
                 </tr>

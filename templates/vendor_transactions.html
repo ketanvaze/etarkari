@@ -221,8 +221,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 🔥 INIT SELECT2 FIRST
     $("#vendorSelect").select2({
         placeholder: "व्यापारी शोधा...",
-        width: "100%",
-        allowClear: true
+        width: "100%"
     });
 
     $("#itemSelect").select2({
@@ -331,6 +330,7 @@ document.addEventListener("DOMContentLoaded", function () {
               pendingAmount.value = d.pending_amount.toFixed(2);
               pendingAmount.disabled = true;
               calculateNetAmount();
+              paidAmount.disabled = false;
           });
 
         // Lock vendor if items already exist
@@ -346,10 +346,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 🔥 Focus to Item dropdown
         setTimeout(() => $("#itemSelect").select2("open"), 150);
-    });
-
-    $("#vendorSelect").on("select2:clear", function () {
-        resetBill();
     });
 
     /* ================= ITEM SELECTION ================= */
@@ -557,10 +553,13 @@ document.addEventListener("DOMContentLoaded", function () {
         aadat.value = "";
         grossAmount.value = "0";
         netAmount.value = "0";
-        pendingAmount.value = "";
-        paidAmount.value = "";
 
-        paidAmount.disabled = true;
+        if (!vendorSelect.value) {
+            pendingAmount.value = "";
+            paidAmount.value = "";
+            paidAmount.disabled = true;
+        }
+
         aadat.disabled = true;
         grossAmount.disabled = true;
         netAmount.disabled = true;
@@ -642,6 +641,7 @@ document.addEventListener("DOMContentLoaded", function () {
         rowCounter = 0;
         selectedRows.clear();
         disableCharges();
+        pendingAmount.value = "";   // ✅ Reset only when bill fully reset
     }
 
     paidAmount.addEventListener("input", function () {
@@ -669,8 +669,16 @@ document.addEventListener("DOMContentLoaded", function () {
 
     document.getElementById("finalizeBillBtn").addEventListener("click", function () {
 
-        if (tableBody.children.length === 0) {
+        const itemCount = tableBody.children.length;
+        const paid = parseFloat(paidAmount.value || 0);
+
+        if (itemCount === 0 && paid <= 0) {
             alert("बिल रिकामे आहे");
+            return;
+        }
+
+        if (!vendorSelect.value) {
+            alert("कृपया व्यापारी निवडा.");
             return;
         }
 
@@ -686,6 +694,7 @@ document.addEventListener("DOMContentLoaded", function () {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
                 bill_no: BILL_NO,
+                vendor_id: vendorSelect.value,
                 aadat: parseFloat(aadat.value || 0),
                 paid_amount: parseFloat(paidAmount.value || 0),
                 gross_amount: parseFloat(grossAmount.value || 0)
@@ -694,7 +703,7 @@ document.addEventListener("DOMContentLoaded", function () {
         .then(r => r.json())
         .then(r => {
             if (r.status !== "ok") {
-                alert("ERROR: " + r.error);
+                alert("ERROR: " + (r.error || r.message || "Something went wrong"));
                 return;
             }
 
@@ -736,7 +745,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 2️⃣ Open print window
         const win = window.open(
-            `/vendor-bill/print/${FINALIZED_BILL_NO}?paper=${paper}`,
+            `/vendor-bill/print/${FINALIZED_BILL_NO}?paper=${paper}&auto_print=1`,
             "_blank",
             "width=400,height=600"
         )
@@ -745,12 +754,6 @@ document.addEventListener("DOMContentLoaded", function () {
             alert("Popup blocked. Please allow popups for printing.");
             return;
         }
-
-        // 4️⃣ Auto-print once loaded
-        win.onload = () => {
-            win.focus();
-            win.print();
-        };
     });
 
     document.addEventListener("keydown", function (e) {

@@ -461,7 +461,7 @@ button[type="button"]:hover {
 
 /* ===== Force Report Table Layout ===== */
 .report-table {
-    width: 1000px !important;
+    width: 1060px !important;
     table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 10px;
@@ -486,7 +486,7 @@ button[type="button"]:hover {
 /* Date column fixed */
 .report-table th:nth-child(3),
 .report-table td:nth-child(3) {
-    width: 120px !important;
+    width: 110px !important;
     text-align: center;
 }
 
@@ -494,11 +494,13 @@ button[type="button"]:hover {
 .report-table th:nth-child(4),
 .report-table th:nth-child(5),
 .report-table th:nth-child(6),
+.report-table th:nth-child(7),
 .report-table td:nth-child(4),
 .report-table td:nth-child(5),
-.report-table td:nth-child(6) {
+.report-table td:nth-child(6),
+.report-table td:nth-child(7) {
     text-align: right;
-    width: 150px !important;
+    width: 130px !important;
 }
 
 /* ===================================================== */

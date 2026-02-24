@@ -221,5 +221,32 @@ th {
         <div class="cut-here"></div>
 
     </div>
+
+<script>
+const urlParams = new URLSearchParams(window.location.search);
+const autoPrint = urlParams.get("auto_print");
+
+window.onload = function () {
+
+    // Only print if explicitly requested
+    if (autoPrint === "1") {
+        window.print();
+    }
+};
+
+window.onafterprint = function () {
+
+    if (autoPrint === "1" && window.opener && !window.opener.closed) {
+
+        const frame = window.opener.document.getElementById("billPreviewFrame");
+        if (frame) {
+            frame.src = window.location.pathname;
+        }
+
+        window.close();
+    }
+};
+</script>
+
 </body>
 </html>

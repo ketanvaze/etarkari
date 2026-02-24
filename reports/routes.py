@@ -1,5 +1,4 @@
 from sqlite3.dbapi2 import paramstyle
-
 from flask import render_template, request, session, redirect, url_for
 from datetime import datetime, timedelta
 from reports import reports_bp
@@ -98,7 +97,6 @@ def vendor_wise_report():
     selected_vendor = None
 
     data = []
-    total_amount = total_paid = total_pending = 0
 
     if request.method == "POST":
         selected_vendor = request.form.get("vendor_id", "").strip()
@@ -115,8 +113,10 @@ def vendor_wise_report():
                 b.bill_no,
                 b.bill_date,
                 b.net_amount,
+                (b.pending_amount + b.net_amount) AS total_amount, -- एकूण देयक
                 b.paid_amount,
-                b.pending_amount
+                (b.pending_amount + b.net_amount - b.paid_amount) AS pending_amount
+        
             FROM bill_details_vendor b
             INNER JOIN vendor_master v ON b.vendor_id = v.vendor_id
             WHERE v.user_id = ?
@@ -130,7 +130,7 @@ def vendor_wise_report():
             query += " AND b.vendor_id = ?"
             params.append(selected_vendor)
 
-        query += " ORDER BY b.bill_date DESC"
+        query += " ORDER BY b.bill_no"
 
         data = db.execute(query, tuple(params)).fetchall()
 
@@ -140,8 +140,5 @@ def vendor_wise_report():
         data=data,
         from_date=from_date,
         to_date=to_date,
-        selected_vendor=selected_vendor,
-        total_amount=total_amount,
-        total_paid=total_paid,
-        total_pending=total_pending
+        selected_vendor=selected_vendor
     )

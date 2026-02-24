@@ -233,8 +233,7 @@ document.addEventListener("DOMContentLoaded", function () {
     // 🔥 INIT SELECT2 FIRST
     $("#farmerSelect").select2({
         placeholder: "शेतकरी शोधा...",
-        width: "100%",
-        allowClear: true
+        width: "100%"
     });
 
     $("#itemSelect").select2({
@@ -348,10 +347,6 @@ document.addEventListener("DOMContentLoaded", function () {
 
         // 🔥 Focus to Item dropdown
         setTimeout(() => $("#itemSelect").select2("open"), 150);
-    });
-
-    $("#farmerSelect").on("select2:clear", function () {
-        resetBill();
     });
 
     /* ================= ITEM SELECTION ================= */
@@ -714,7 +709,7 @@ document.getElementById("finalizeBillBtn").addEventListener("click", function ()
 
         // 2️⃣ Open print window
         const win = window.open(
-            `/farmer-bill/print/${FINALIZED_BILL_NO}?paper=${paper}`,
+            `/farmer-bill/print/${FINALIZED_BILL_NO}?paper=${paper}&auto_print=1`,
             "_blank",
             "width=400,height=600"
         )
@@ -723,12 +718,6 @@ document.getElementById("finalizeBillBtn").addEventListener("click", function ()
             alert("Popup blocked. Please allow popups for printing.");
             return;
         }
-
-        // 4️⃣ Auto-print once loaded
-        win.onload = () => {
-            win.focus();
-            win.print();
-        };
     });
 
     document.addEventListener("keydown", function (e) {
