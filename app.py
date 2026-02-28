@@ -1,11 +1,18 @@
-import sqlite3, os, pdfkit, qrcode, platform
+import sqlite3, os, pdfkit, qrcode, platform, random
+from importlib.util import source_hash
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
 from werkzeug.security import check_password_hash, generate_password_hash
 from reports import reports_bp
 from db import get_connection
 from db import enable_wal_mode
-from datetime import date
+from datetime import date, datetime, timedelta
+from flask_login import LoginManager, UserMixin, login_user, logout_user, login_required, current_user
 import unicodedata
+from config import DevelopmentConfig, ProductionConfig
+from functools import wraps
+from twilio.rest import Client
+from dotenv import load_dotenv
+load_dotenv()
 
 def get_pdfkit_config():
     if platform.system() == "Windows":
@@ -21,7 +28,44 @@ def get_pdfkit_config():
 enable_wal_mode()
 
 app = Flask(__name__)
-app.secret_key = "etarkari_secret_key"
+
+if os.getenv("FLASK_ENV") == "production":
+    app.config.from_object(ProductionConfig)
+else:
+    app.config.from_object(DevelopmentConfig)
+
+app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key")
+
+class User(UserMixin):
+    def __init__(self, id, username, role, mobile=None, is_mobile_verified=0):
+        self.id = id
+        self.username = username
+        self.role = role
+        self.mobile = mobile
+        self.is_mobile_verified = is_mobile_verified
+
+login_manager = LoginManager()
+login_manager.init_app(app)
+login_manager.login_view = "login"
+
+@login_manager.user_loader
+def load_user(user_id):
+    conn = get_connection()
+    user = conn.execute(
+        "SELECT * FROM users WHERE id = ?",
+        (user_id,)
+    ).fetchone()
+    conn.close()
+
+    if user:
+        return User(
+            user["id"],
+            user["username"],
+            user["role"],
+            user["mobile"],
+            user["is_mobile_verified"]
+        )
+    return None
 
 # -------------------- LOGIN -------------------- #
 @app.route("/", methods=["GET", "POST"])
@@ -43,15 +87,103 @@ def login():
         conn.close()
 
         if user and check_password_hash(user["password_hash"], password):
-            session["user_id"] = user["id"]
-            session["username"] = user["username"]
-            session["role"] = user["role"]
+
+            # ----------- Block login if mobile not verified
+            # 🚨 Case 1: No mobile at all
+            # if not user["mobile"]:
+            #     user_obj = User(
+            #         user["id"],
+            #         user["username"],
+            #         user["role"],
+            #         user["mobile"],
+            #         user["is_mobile_verified"]
+            #     )
+            #     login_user(user_obj)
+            #     flash("Please update your mobile number.", "warning")
+            #     return redirect(url_for("update_mobile"))
+            #
+            # # 🚨 Case 2: Mobile exists but not verified
+            # if user["is_mobile_verified"] == 0:
+            #     session["otp_user_id"] = user["id"]
+            #     flash("Please verify your mobile first.", "warning")
+            #     return redirect(url_for("verify_otp"))
+
+            # ------ Case 3: All good ---- If verified → allow Login using Flask-Login
+            user_obj = User(user["id"], user["username"], user["role"], user["mobile"], user["is_mobile_verified"])
+            login_user(user_obj)
+
             return redirect(url_for("dashboard"))
+
         else:
             flash("Invalid username or password", "error")
             return redirect(url_for("login"))
 
     return render_template("login.html")
+
+# -------------------- UPDATE MOBILE --------------------
+@app.route("/update-mobile", methods=["GET", "POST"])
+@login_required
+def update_mobile():
+    if request.method == "POST":
+        mobile = request.form.get("mobile", "").strip()
+
+        if not mobile:
+            flash("Mobile number is required.", "error")
+            return redirect(url_for("update_mobile"))
+
+        if not mobile.isdigit() or len(mobile) != 10 or mobile[0] not in "6789":
+            flash("Enter valid 10-digit mobile number.", "error")
+            return redirect(url_for("update_mobile"))
+
+        conn = get_connection()
+
+        # Check duplicate mobile
+        existing = conn.execute(
+            "SELECT id FROM users WHERE mobile = ? AND id != ?",
+            (mobile, current_user.id)
+        ).fetchone()
+
+        if existing:
+            conn.close()
+            flash("Mobile already registered with another account.", "error")
+            return redirect(url_for("update_mobile"))
+
+        conn.execute(
+            "UPDATE users SET mobile = ?, is_mobile_verified = 0 WHERE id = ?",
+            (mobile, current_user.id)
+        )
+        conn.commit()
+        conn.close()
+
+        # send_otp(current_user.id, mobile)
+        #
+        # session["otp_user_id"] = current_user.id
+        #
+        # flash("OTP sent for verification.", "success")
+        # return redirect(url_for("verify_otp"))
+
+        flash("Mobile updated successfully.", "success")
+        return redirect(url_for("dashboard"))
+
+    return render_template("update_mobile.html")
+
+# -------------------- ENFORCE MOBILE VERIFICATION WHILE USER REGISTERATION --------------------
+def mobile_verified_required(f):
+    # @wraps(f)
+    # def decorated_function(*args, **kwargs):
+    #     if not current_user.is_authenticated:
+    #         return redirect(url_for("login"))
+    #
+    #     if not current_user.mobile:
+    #         return redirect(url_for("update_mobile"))
+    #
+    #     if current_user.is_mobile_verified == 0:
+    #         session["otp_user_id"] = current_user.id
+    #         return redirect(url_for("verify_otp"))
+    #
+    #     return f(*args, **kwargs)
+    # return decorated_function
+    return f
 
 # ---------------- Uniqueness Check function for entered text -------------- #
 def normalize_text_entered(text_entered: str) -> str:
@@ -59,16 +191,29 @@ def normalize_text_entered(text_entered: str) -> str:
 
 # -------------------- LOGOUT --------------------
 @app.route("/logout")
+@login_required
 def logout():
+    logout_user()
     session.clear()
     return redirect(url_for("login"))
 
 # -------------------- REGISTER --------------------
 @app.route("/register", methods=["GET", "POST"])
 def register():
+
     if request.method == "POST":
         username = request.form["username"].strip().lower()
         password = request.form["password"]
+        mobile = request.form.get("mobile", "").strip()
+
+        # ------------ Mobile Validation ----------------------
+        if not mobile:
+            flash("Mobile number is required", "error")
+            return redirect(url_for("register"))
+
+        if not mobile.isdigit() or len(mobile) != 10 or mobile[0] not in "6789":
+            flash("Enter valid 10-digit mobile number", "error")
+            return redirect(url_for("register"))
 
         # Block reserved usernames
         if username == "admin":
@@ -77,7 +222,7 @@ def register():
 
         conn = get_connection()
 
-        # Check if user already exists
+        # -------------- Check if user already exists  ------------
         existing_user = conn.execute(
             "SELECT 1 FROM users WHERE username = ?",
             (username,)
@@ -88,15 +233,35 @@ def register():
             flash("Username already exists. Please choose another.", "error")
             return redirect(url_for("register"))
 
+        # ----------- Check duplicate mobile-------------
+        existing_mobile = conn.execute(
+            "SELECT 1 FROM users WHERE mobile = ?",
+            (mobile,)
+        ).fetchone()
+
+        if existing_mobile:
+            conn.close()
+            flash("Mobile already registered.", "error")
+            return redirect(url_for("register"))
+
         try:
             password_hash = generate_password_hash(password)
             conn.execute(
-                "INSERT INTO users (username, password_hash, role) VALUES (?, ?, ?)",
-                (username, password_hash, "user")
+                "INSERT INTO users (username, password_hash, role, mobile, is_mobile_verified) VALUES (?, ?, ?, ?, 0)",
+                (username, password_hash, "user", mobile)
             )
             conn.commit()
+
+            user = conn.execute("SELECT id FROM users WHERE username = ?", (username,)).fetchone()
+
             conn.close()
 
+            # ---------- Store user_id temporarily for OTP Validation
+            # session["otp_user_id"] = user["id"]
+            # send_otp(user["id"], mobile)
+            #
+            # flash("OTP sent to your mobile.", "success")
+            # return redirect(url_for("verify_otp"))
             flash("Account created successfully. Please login.", "success")
             return redirect(url_for("login"))
 
@@ -107,6 +272,137 @@ def register():
             return redirect(url_for("register"))
 
     return render_template("register.html")
+
+# -------------------- DB HELPER FUNCTIONS --------------------
+def generate_otp():
+    return str(random.randint(100000, 999999))
+
+def send_otp(user_id, mobile):
+    otp = generate_otp()
+    expiry = datetime.now() + timedelta(minutes=5)
+
+    conn = get_connection()
+    conn.execute(
+        "UPDATE users SET otp_code = ?, otp_expiry = ?, is_mobile_verified = 0 WHERE id = ?",
+        (otp, expiry.isoformat(), user_id)
+    )
+    conn.commit()
+    conn.close()
+
+    # DEV MODE PRINT
+    if app.debug:
+        print(f"[DEV OTP] Mobile: {mobile} | OTP: {otp}")
+
+    # Send SMS
+    try:
+        account_sid = os.environ.get("TWILIO_ACCOUNT_SID")
+        auth_token = os.environ.get("TWILIO_AUTH_TOKEN")
+        from_number = os.environ.get("TWILIO_PHONE_NUMBER")
+
+        client = Client(account_sid, auth_token)
+
+        message = client.messages.create(
+            body=f"Your eTarkari OTP is {otp}. Valid for 5 minutes.",
+            from_=from_number,
+            to=f"+91{mobile}"
+        )
+
+        print("SMS sent:", message.sid)
+
+    except Exception as e:
+        print("SMS ERROR:", e)
+
+# -------------------- VERIFY OTP --------------------
+@app.route("/verify-otp", methods=["GET", "POST"])
+def verify_otp():
+    if "otp_user_id" not in session:
+        flash("Session expired. Please register/login again.", "error")
+        return redirect(url_for("login"))
+
+    user_id = session["otp_user_id"]
+
+    if request.method == "POST":
+        entered_otp = request.form.get("otp", "").strip()
+
+        if not entered_otp.isdigit() or len(entered_otp) != 6:
+            flash("Enter valid 6-digit OTP.", "error")
+            return redirect(url_for("verify_otp"))
+
+        conn = get_connection()
+        user = conn.execute(
+            "SELECT otp_code, otp_expiry FROM users WHERE id = ?",
+            (user_id,)
+        ).fetchone()
+
+        if not user:
+            conn.close()
+            flash("User not found.", "error")
+            return redirect(url_for("login"))
+
+        # -------- OTP Expiry Check ----------
+        if user["otp_expiry"] is None:
+            conn.close()
+            flash("OTP expired. Please request new OTP.", "error")
+            return redirect(url_for("verify_otp"))
+
+        expiry_time = datetime.fromisoformat(user["otp_expiry"])
+
+        if datetime.now() > expiry_time:
+            conn.close()
+            flash("OTP expired. Please request new OTP.", "error")
+            return redirect(url_for("verify_otp"))
+
+        # -------- OTP Match Check ----------
+        if entered_otp != user["otp_code"]:
+            conn.close()
+            flash("Invalid OTP.", "error")
+            return redirect(url_for("verify_otp"))
+
+        # -------- Mark Verified ----------
+        conn.execute(
+            """
+            UPDATE users 
+            SET is_mobile_verified = 1,
+                otp_code = NULL,
+                otp_expiry = NULL
+            WHERE id = ?
+            """,
+            (user_id,)
+        )
+        conn.commit()
+        conn.close()
+
+        session.pop("otp_user_id", None)
+
+        flash("Mobile verified successfully. Please login.", "success")
+        return redirect(url_for("login"))
+
+    return render_template("verify_otp.html")
+
+# -------------------- RESEND OTP --------------------
+@app.route("/resend-otp")
+def resend_otp():
+    if "otp_user_id" not in session:
+        flash("Session expired.", "error")
+        return redirect(url_for("login"))
+
+    user_id = session["otp_user_id"]
+
+    conn = get_connection()
+    user = conn.execute(
+        "SELECT mobile FROM users WHERE id = ?",
+        (user_id,)
+    ).fetchone()
+    conn.close()
+
+    if not user:
+        flash("User not found.", "error")
+        return redirect(url_for("login"))
+
+    send_otp(user_id, user["mobile"])
+
+    flash("New OTP sent.", "success")
+    return redirect(url_for("verify_otp"))
 
 # -------------------- FORGOT PASSWORD --------------------
 @app.route("/forgot-password", methods=["GET", "POST"])
@@ -158,20 +454,18 @@ def reset_password():
 
 # -------------------- DASHBOARD --------------------
 @app.route("/dashboard")
+@login_required
+# @mobile_verified_required
 def dashboard():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     return render_template(
         "dashboard_home.html",
-        username=session.get("username")
+        username=current_user.username
     )
 
 # --------------------- FARMER TRANSACTIONS ----------------
 @app.route("/farmer-transactions", methods=["GET"])
+@login_required
 def farmer_transactions():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
 
     conn = get_connection()
 
@@ -183,7 +477,7 @@ def farmer_transactions():
           AND is_active = 1
         ORDER BY farmer_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
 
     items = conn.execute(
@@ -194,7 +488,7 @@ def farmer_transactions():
           AND is_active = 1
         ORDER BY item_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
 
     # Check if draft already exists
@@ -204,7 +498,7 @@ def farmer_transactions():
             WHERE user_id = ?
             ORDER BY bill_no DESC
             LIMIT 1
-        """, (session["user_id"],)).fetchone()
+        """, (current_user.id,)).fetchone()
 
     if draft_bill:
         bill_no = draft_bill["bill_no"]
@@ -214,7 +508,7 @@ def farmer_transactions():
         FROM bill_details_farmer
         WHERE user_id = ?
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchone()[0]
 
     bill_header = conn.execute("""
@@ -222,7 +516,7 @@ def farmer_transactions():
                                FROM draft_order_details_farmer
                                WHERE user_id = ? AND bill_no = ?
                                    LIMIT 1
-                               """, (session["user_id"], bill_no)).fetchone()
+                               """, (current_user.id, bill_no)).fetchone()
 
     # Load Draft Items
     draft_items = conn.execute("""
@@ -232,7 +526,7 @@ def farmer_transactions():
             ON d.item_id = i.item_id
         WHERE d.user_id = ? AND d.bill_no = ?
         ORDER BY d.draft_id
-    """, (session["user_id"], bill_no)).fetchall()
+    """, (current_user.id, bill_no)).fetchall()
 
     conn.close()
 
@@ -247,10 +541,8 @@ def farmer_transactions():
     )
 
 @app.route("/draft/add-farmer-item", methods=["POST"])
+@login_required
 def draft_add_farmer_item():
-
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
 
     data = request.get_json()
     if not data:
@@ -265,7 +557,7 @@ def draft_add_farmer_item():
             (user_id, bill_no, farmer_id, item_id, item_name, qty, rate, price)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            session["user_id"],
+            current_user.id,
             data["bill_no"],
             data["farmer_id"],
             data["item_id"],
@@ -283,10 +575,8 @@ def draft_add_farmer_item():
     return jsonify(status="ok", draft_id=draft_id)
 
 @app.route("/draft/delete-farmer-items", methods=["POST"])
+@login_required
 def draft_delete_farmer_items():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json()
     draft_ids = data.get("draft_ids", [])
 
@@ -305,7 +595,7 @@ def draft_delete_farmer_items():
         conn.execute("""
             DELETE FROM draft_order_details_farmer
             WHERE user_id = ? AND draft_id = ?
-                """, (session["user_id"], draft_id))
+                """, (current_user.id, draft_id))
 
     conn.commit()
     conn.close()
@@ -313,10 +603,8 @@ def draft_delete_farmer_items():
     return jsonify(status= "ok")
 
 @app.route("/save-farmer-bill", methods=["POST"])
+@login_required
 def save_farmer_bill():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     # 🔒 STEP 3: REAL bill number locking
@@ -326,7 +614,7 @@ def save_farmer_bill():
         FROM bill_details_farmer
         WHERE user_id = ?
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchone()[0]
 
     # collect form data
@@ -346,7 +634,7 @@ def save_farmer_bill():
         VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            session["user_id"],
+            current_user.id,
             bill_no,
             bill_date,
             farmer_id,
@@ -363,10 +651,8 @@ def save_farmer_bill():
 
 # --------------------- VENDOR TRANSACTIONS ----------------
 @app.route("/vendor-transactions", methods=["GET"])
+@login_required
 def vendor_transactions():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     vendors = conn.execute(
@@ -377,7 +663,7 @@ def vendor_transactions():
           AND is_active = 1
         ORDER BY vendor_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
 
     items = conn.execute(
@@ -388,7 +674,7 @@ def vendor_transactions():
           AND is_active = 1
         ORDER BY item_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
 
     # Check if draft already exists
@@ -398,7 +684,7 @@ def vendor_transactions():
             WHERE user_id = ?
             ORDER BY bill_no DESC
             LIMIT 1
-        """, (session["user_id"],)).fetchone()
+        """, (current_user.id,)).fetchone()
 
     if draft_bill:
         bill_no = draft_bill["bill_no"]
@@ -408,7 +694,7 @@ def vendor_transactions():
         FROM bill_details_vendor
         WHERE user_id = ?
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchone()[0]
 
     bill_header = conn.execute("""
@@ -416,7 +702,7 @@ def vendor_transactions():
                                FROM draft_order_details_vendor
                                WHERE user_id = ? AND bill_no = ?
                                    LIMIT 1
-                               """, (session["user_id"], bill_no)).fetchone()
+                               """, (current_user.id, bill_no)).fetchone()
 
     # Load Draft Items
     draft_items = conn.execute("""
@@ -426,7 +712,7 @@ def vendor_transactions():
             ON d.item_id = i.item_id
         WHERE d.user_id = ? AND d.bill_no = ?
         ORDER BY d.draft_id
-    """, (session["user_id"], bill_no)).fetchall()
+    """, (current_user.id, bill_no)).fetchall()
 
     conn.close()
 
@@ -441,11 +727,8 @@ def vendor_transactions():
     )
 
 @app.route("/draft/add-vendor-item", methods=["POST"])
+@login_required
 def draft_add_vendor_item():
-
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json()
     if not data:
         return jsonify(status="invalid_json"), 400
@@ -459,7 +742,7 @@ def draft_add_vendor_item():
             (user_id, bill_no, vendor_id, item_id, item_name, qty, rate, price)
             VALUES (?, ?, ?, ?, ?, ?, ?, ?)
         """, (
-            session["user_id"],
+            current_user.id,
             data["bill_no"],
             data["vendor_id"],
             data["item_id"],
@@ -477,10 +760,8 @@ def draft_add_vendor_item():
     return jsonify(status="ok", draft_id=draft_id)
 
 @app.route("/draft/delete-vendor-items", methods=["POST"])
+@login_required
 def draft_delete_vendor_items():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json()
     draft_ids = data.get("draft_ids", [])
 
@@ -499,7 +780,7 @@ def draft_delete_vendor_items():
         conn.execute("""
             DELETE FROM draft_order_details_vendor
             WHERE user_id = ? AND draft_id = ?
-                """, (session["user_id"], draft_id))
+                """, (current_user.id, draft_id))
 
     conn.commit()
     conn.close()
@@ -507,10 +788,8 @@ def draft_delete_vendor_items():
     return jsonify(status= "ok")
 
 @app.route("/save-vendor-bill", methods=["POST"])
+@login_required
 def save_vendor_bill():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     # 🔒 STEP 3: REAL bill number locking
@@ -520,7 +799,7 @@ def save_vendor_bill():
         FROM bill_details_vendor
         WHERE user_id = ?
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchone()[0]
 
     # collect form data
@@ -540,7 +819,7 @@ def save_vendor_bill():
         VALUES (?, ?, ?, ?, ?, ?, ?)
         """,
         (
-            session["user_id"],
+            current_user.id,
             bill_no,
             bill_date,
             vendor_id,
@@ -556,19 +835,20 @@ def save_vendor_bill():
     return redirect(url_for("vendor_transactions"))
 
 @app.route("/vendor/pending/<int:vendor_id>/<int:bill_no>")
+@login_required
 def vendor_pending(vendor_id, bill_no):
-    if "user_id" not in session:
-        return {"pending_amount": 0}
 
     conn = get_connection()
 
-    pending = conn.execute("""
+    row = conn.execute("""
             SELECT COALESCE(pending_amount, 0)
             FROM vendor_master
-            WHERE vendor_id = ?
-        """, (vendor_id,)).fetchone()[0]
+            WHERE vendor_id = ? AND user_id = ?
+        """, (vendor_id,current_user.id)).fetchone()
 
     conn.close()
+
+    pending = row[0] if row else 0
 
     return {
         "pending_amount": round(pending, 2)
@@ -576,10 +856,8 @@ def vendor_pending(vendor_id, bill_no):
 
 # ---------------- FARMER DETAILS MANAGEMENT -------------------
 @app.route("/farmers")
+@login_required
 def farmer_list():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     farmers = conn.execute(
         """
@@ -589,17 +867,15 @@ def farmer_list():
           AND is_active = 1
         ORDER BY farmer_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
     conn.close()
 
     return render_template("farmer_list.html", farmers=farmers)
 
 @app.route("/farmers/add", methods=["GET", "POST"])
+@login_required
 def farmer_add():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     if request.method == "GET":
         return render_template("farmer_form.html", mode="add")
 
@@ -621,7 +897,7 @@ def farmer_add():
         cur.execute("""
             SELECT farmer_id, is_active FROM farmer_master
                 WHERE farmer_name = ? AND user_id = ?
-        """, (farmer_name, session["user_id"]))
+        """, (farmer_name, current_user.id))
         row = cur.fetchone()
 
         ## Duplicate and existing active farmer
@@ -652,7 +928,7 @@ def farmer_add():
                 UPDATE farmer_master
                 SET farmer_mobile = ?, farmer_city = ?
                 WHERE farmer_id = ? AND user_id = ?
-            """, (mobile, city, farmer_id, session["user_id"])
+            """, (mobile, city, farmer_id, current_user.id)
             )
             conn.commit()
             conn.close()
@@ -666,7 +942,7 @@ def farmer_add():
             """
             INSERT INTO farmer_master (user_id, farmer_name, farmer_mobile, farmer_city)
             VALUES (?, ?, ?, ?)
-            """, (session["user_id"], raw_name, mobile, city)
+            """, (current_user.id, raw_name, mobile, city)
         )
         conn.commit()
         conn.close()
@@ -684,10 +960,8 @@ def farmer_add():
         ), 500
 
 @app.route("/farmer/reactivate", methods=["POST"])
+@login_required
 def farmer_reactivate():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json(silent=True)
     if not data or "farmer_id" not in data:
         return jsonify(status="error",
@@ -702,7 +976,7 @@ def farmer_reactivate():
     conn.execute("""
         UPDATE farmer_master SET is_active = 1, farmer_mobile = ?, farmer_city = ?
             WHERE farmer_id = ? AND user_id = ?
-    """, (mobile, city, farmer_id, session["user_id"]))
+    """, (mobile, city, farmer_id, current_user.id))
 
     conn.commit()
     conn.close()
@@ -711,16 +985,14 @@ def farmer_reactivate():
                    message="Farmer reactivated successfully")
 
 @app.route("/farmers/edit/<int:farmer_id>", methods=["GET", "POST"])
+@login_required
 def farmer_edit(farmer_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     farmer = conn.execute("""
         SELECT * FROM farmer_master
         WHERE farmer_id = ? AND user_id = ?
-    """, (farmer_id, session["user_id"])).fetchone()
+    """, (farmer_id, current_user.id)).fetchone()
     conn.close()
 
     if not farmer:
@@ -730,10 +1002,8 @@ def farmer_edit(farmer_id):
     return render_template("farmer_form.html", mode="edit", farmer=farmer)
 
 @app.route("/farmers/delete/<int:farmer_id>", methods=["POST"])
+@login_required
 def farmer_delete(farmer_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     conn.execute(
         """
@@ -741,7 +1011,7 @@ def farmer_delete(farmer_id):
         SET is_active = 0
         WHERE farmer_id = ? AND user_id = ?
         """,
-        (farmer_id, session["user_id"])
+        (farmer_id, current_user.id)
     )
     conn.commit()
     conn.close()
@@ -751,10 +1021,8 @@ def farmer_delete(farmer_id):
 
 # ---------------- VENDOR DETAILS MANAGEMENT -------------------
 @app.route("/vendors")
+@login_required
 def vendor_list():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     vendors = conn.execute(
         """
@@ -764,17 +1032,15 @@ def vendor_list():
           AND is_active = 1
         ORDER BY vendor_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
     conn.close()
 
     return render_template("vendor_list.html", vendors=vendors)
 
 @app.route("/vendors/add", methods=["GET", "POST"])
+@login_required
 def vendor_add():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     if request.method == "GET":
         return render_template("vendor_form.html", mode="add")
 
@@ -797,7 +1063,7 @@ def vendor_add():
         cur.execute("""
             SELECT vendor_id, is_active FROM vendor_master
                 WHERE vendor_name = ? AND user_id = ?
-        """, (vendor_name, session["user_id"]))
+        """, (vendor_name, current_user.id))
         row = cur.fetchone()
 
         ## Duplicate and existing active vendor
@@ -839,7 +1105,7 @@ def vendor_add():
                     UPDATE vendor_master
                     SET vendor_mobile = ?, vendor_city = ?
                     WHERE vendor_id = ? AND user_id = ?
-                """, (mobile, city, vendor_id, session["user_id"])
+                """, (mobile, city, vendor_id, current_user.id)
                 )
                 conn.commit()
                 conn.close()
@@ -855,7 +1121,7 @@ def vendor_add():
                     vendor_city = ?,
                     pending_amount = ?
                 WHERE vendor_id = ? AND user_id = ?
-            """, (mobile, city, pending, vendor_id, session["user_id"]))
+            """, (mobile, city, pending, vendor_id, current_user.id))
 
             conn.commit()
             conn.close()
@@ -870,7 +1136,7 @@ def vendor_add():
             """
             INSERT INTO vendor_master (user_id, vendor_name, vendor_mobile, vendor_city, pending_amount)
             VALUES (?, ?, ?, ?, ?)
-            """, (session["user_id"], raw_name, mobile, city, pending)
+            """, (current_user.id, raw_name, mobile, city, pending)
         )
         conn.commit()
         conn.close()
@@ -888,10 +1154,8 @@ def vendor_add():
         ), 500
 
 @app.route("/vendor/reactivate", methods=["POST"])
+@login_required
 def vendor_reactivate():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json(silent=True)
     if not data or "vendor_id" not in data:
         return jsonify(status="error",
@@ -906,7 +1170,7 @@ def vendor_reactivate():
     conn.execute("""
         UPDATE vendor_master SET is_active = 1, vendor_mobile = ?, vendor_city = ?
             WHERE vendor_id = ? AND user_id = ?
-    """, (mobile, city, vendor_id, session["user_id"]))
+    """, (mobile, city, vendor_id, current_user.id))
 
     conn.commit()
     conn.close()
@@ -915,17 +1179,15 @@ def vendor_reactivate():
                    message="vendor reactivated successfully")
 
 @app.route("/vendors/edit/<int:vendor_id>", methods=["GET", "POST"])
+@login_required
 def vendor_edit(vendor_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     # Fetch vendor (CORRECT WAY)
     vendor = conn.execute("""
         SELECT * FROM vendor_master
         WHERE vendor_id = ? AND user_id = ?
-    """, (vendor_id, session["user_id"])).fetchone()
+    """, (vendor_id, current_user.id)).fetchone()
 
     if not vendor:
         conn.close()
@@ -951,10 +1213,8 @@ def vendor_edit(vendor_id):
     )
 
 @app.route("/vendors/delete/<int:vendor_id>", methods=["POST"])
+@login_required
 def vendor_delete(vendor_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     conn.execute(
         """
@@ -962,7 +1222,7 @@ def vendor_delete(vendor_id):
         SET is_active = 0
         WHERE vendor_id = ? AND user_id = ?
         """,
-        (vendor_id, session["user_id"])
+        (vendor_id, current_user.id)
     )
     conn.commit()
     conn.close()
@@ -972,10 +1232,8 @@ def vendor_delete(vendor_id):
 
 # ---------------- ITEM DETAILS MANAGEMENT -------------------
 @app.route("/items")
+@login_required
 def item_list():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     items = conn.execute(
         """
@@ -985,17 +1243,17 @@ def item_list():
           AND is_active = 1
         ORDER BY item_name
         """,
-        (session["user_id"],)
+        (current_user.id,)
     ).fetchall()
     conn.close()
 
-    return render_template("item_list.html", items=items)
+    source = request.args.get('source', 'farmer')
+
+    return render_template("item_list.html", items=items, source=source)
 
 @app.route("/items/add", methods=["GET", "POST"])
+@login_required
 def item_add():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     if request.method == "GET":
         return render_template("item_form.html", mode="add")
 
@@ -1016,7 +1274,7 @@ def item_add():
             SELECT item_id, is_active
             FROM item_master
             WHERE item_name = ? AND user_id = ?
-        """, (item_name, session["user_id"]))
+        """, (item_name, current_user.id))
         row = cur.fetchone()
 
         # ❌ Active duplicate
@@ -1039,7 +1297,7 @@ def item_add():
                 UPDATE item_master
                 SET aadat = ?
                 WHERE item_id = ? AND user_id = ?
-            """, (aadat, item_id, session["user_id"]))
+            """, (aadat, item_id, current_user.id))
 
             conn.commit()
             conn.close()
@@ -1050,7 +1308,7 @@ def item_add():
         cur.execute("""
             INSERT INTO item_master (user_id, item_name, aadat, is_active)
             VALUES (?, ?, ?, 1)
-        """, (session["user_id"], raw_name, aadat))
+        """, (current_user.id, raw_name, aadat))
 
         conn.commit()
         conn.close()
@@ -1062,10 +1320,8 @@ def item_add():
         return jsonify(status="error", message="काहीतरी चूक झाली."), 500
 
 @app.route("/item/reactivate", methods=["POST"])
+@login_required
 def item_reactivate():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json(silent=True)
     if not data or "item_id" not in data:
         return jsonify(status="error", message="Invalid request"), 400
@@ -1078,7 +1334,7 @@ def item_reactivate():
         UPDATE item_master
         SET is_active = 1, aadat = ?
         WHERE item_id = ? AND user_id = ?
-    """, (aadat, item_id, session["user_id"]))
+    """, (aadat, item_id, current_user.id))
     conn.commit()
     conn.close()
 
@@ -1086,16 +1342,14 @@ def item_reactivate():
                    message="शेतीमाल पुन्हा सक्रिय केला.")
 
 @app.route("/items/edit/<int:item_id>", methods=["GET", "POST"])
+@login_required
 def item_edit(item_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
 
     item = conn.execute("""
         SELECT * FROM item_master
         WHERE item_id = ? AND user_id = ?
-        """, (item_id, session["user_id"])).fetchone()
+        """, (item_id, current_user.id)).fetchone()
 
     if not item:
         conn.close()
@@ -1106,10 +1360,8 @@ def item_edit(item_id):
     return render_template("item_form.html", mode="edit", item=item)
 
 @app.route("/items/delete/<int:item_id>", methods=["POST"])
+@login_required
 def item_delete(item_id):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     conn = get_connection()
     conn.execute(
         """
@@ -1117,7 +1369,7 @@ def item_delete(item_id):
         SET is_active = 0
         WHERE item_id = ? AND user_id = ?
         """,
-        (item_id, session["user_id"])
+        (item_id, current_user.id)
     )
     conn.commit()
     conn.close()
@@ -1127,10 +1379,8 @@ def item_delete(item_id):
 
 # -------------- Farmer PRINT Billboard ------------------
 @app.route("/farmer-bill/finalize", methods=["POST"])
+@login_required
 def finalize_farmer_bill():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json()
     bill_date = date.today().isoformat()
     bill_no = data["bill_no"]
@@ -1152,7 +1402,7 @@ def finalize_farmer_bill():
             SELECT farmer_id, item_id, item_name, qty, rate, price
             FROM draft_order_details_farmer
             WHERE user_id = ? AND bill_no = ?
-        """, (session["user_id"], bill_no)).fetchall()
+        """, (current_user.id, bill_no)).fetchall()
 
         if not draft_rows:
             conn.rollback()
@@ -1178,7 +1428,7 @@ def finalize_farmer_bill():
                  uchal = excluded.uchal,
                  status = 'FINAL'
              """, (
-                 session["user_id"], bill_no, bill_date, farmer_id,
+                 current_user.id, bill_no, bill_date, farmer_id,
                  gross, total_charges, net,
                  hamali, tolai, motor_bhade, uchal
              ))
@@ -1190,7 +1440,7 @@ def finalize_farmer_bill():
                 (user_id, bill_no, farmer_id, item_id, item_name, qty, rate, price)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                session["user_id"], bill_no, farmer_id,
+                current_user.id, bill_no, farmer_id,
                 r["item_id"], r["item_name"], r["qty"], r["rate"], r["price"]
             ))
 
@@ -1198,7 +1448,7 @@ def finalize_farmer_bill():
         conn.execute("""
             DELETE FROM draft_order_details_farmer
             WHERE user_id = ? AND bill_no = ?
-        """, (session["user_id"], bill_no))
+        """, (current_user.id, bill_no))
 
         # Load final bill
         bill = conn.execute("""
@@ -1216,7 +1466,7 @@ def finalize_farmer_bill():
                                      JOIN farmer_master f ON b.farmer_id = f.farmer_id
                             WHERE b.user_id = ?
                               AND b.bill_no = ?
-                            """, (session["user_id"], bill_no)).fetchone()
+                            """, (current_user.id, bill_no)).fetchone()
 
         items = conn.execute("""
                              SELECT o.item_name, o.qty, o.rate, o.price, IFNULL(i.aadat, 0) AS aadat
@@ -1224,12 +1474,12 @@ def finalize_farmer_bill():
                                       LEFT JOIN item_master i ON o.item_id = i.item_id AND i.user_id = o.user_id
                              WHERE o.user_id = ?
                                AND o.bill_no = ?
-                             """, (session["user_id"], bill_no)).fetchall()
+                             """, (current_user.id, bill_no)).fetchall()
 
         total_aadat = sum(row["aadat"] for row in items)
 
         # 🔥 Generate PDF
-        pdf_path = generate_farmer_bill_pdf(bill, items, total_aadat, session["user_id"])
+        pdf_path = generate_farmer_bill_pdf(bill, items, total_aadat, current_user.id)
 
         # Save pdf path
         conn.execute("""
@@ -1237,7 +1487,7 @@ def finalize_farmer_bill():
                      SET pdf_path = ?
                      WHERE user_id = ?
                        AND bill_no = ?
-                     """, (pdf_path, session["user_id"], bill_no))
+                     """, (pdf_path, current_user.id, bill_no))
 
         conn.commit()
         return jsonify(status="ok")
@@ -1252,10 +1502,8 @@ def finalize_farmer_bill():
         conn.close()
 
 @app.route("/farmer-bill/print/<int:bill_no>")
+@login_required
 def print_farmer_bill(bill_no):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     paper = request.args.get("paper", "80") # default 80 mm
 
     conn = get_connection()
@@ -1275,7 +1523,7 @@ def print_farmer_bill(bill_no):
         FROM bill_details_farmer b        
         JOIN farmer_master f ON b.farmer_id = f.farmer_id        
         WHERE b.user_id = ? AND b.bill_no = ?
-    """, (session["user_id"], bill_no)).fetchone()
+    """, (current_user.id, bill_no)).fetchone()
 
     if not bill:
         conn.close()
@@ -1286,7 +1534,7 @@ def print_farmer_bill(bill_no):
         FROM order_details_farmer o
         LEFT JOIN item_master i ON o.item_id = i.item_id AND i.user_id = o.user_id
         WHERE o.user_id = ? AND o.bill_no = ?
-    """, (session["user_id"], bill_no)).fetchall()
+    """, (current_user.id, bill_no)).fetchall()
 
     total_aadat = sum(row["aadat"] for row in items)
 
@@ -1324,26 +1572,22 @@ def generate_farmer_bill_pdf(bill, items, total_aadat, user_id):
     return pdf_path
 
 @app.route("/next-bill-no")
+@login_required
 def next_bill_no():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     conn = get_connection()
     next_no = conn.execute("""
         SELECT COALESCE(MAX(bill_no),0)+1
         FROM bill_details_farmer
             WHERE user_id = ?
-                """, (session["user_id"],)).fetchone()[0]
+                """, (current_user.id,)).fetchone()[0]
     conn.close()
 
     return jsonify(bill_no=next_no)
 
 # -------- VENDOR PRINT Billboard ---------------------------
 @app.route("/vendor-bill/finalize", methods=["POST"])
+@login_required
 def finalize_vendor_bill():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     data = request.get_json()
     bill_date = date.today().isoformat()
     bill_no = data["bill_no"]
@@ -1364,7 +1608,7 @@ def finalize_vendor_bill():
             SELECT vendor_id, item_id, item_name, qty, rate, price
             FROM draft_order_details_vendor
             WHERE user_id = ? AND bill_no = ?
-        """, (session["user_id"], bill_no)).fetchall()
+        """, (current_user.id, bill_no)).fetchall()
 
         if not draft_rows and paid_amount <= 0:
             conn.rollback()
@@ -1380,7 +1624,7 @@ def finalize_vendor_bill():
         row = conn.execute("""
             SELECT pending_amount FROM vendor_master
             WHERE user_id = ? AND vendor_id = ?
-        """, (session["user_id"], vendor_id)).fetchone()
+        """, (current_user.id, vendor_id)).fetchone()
 
         previous_pending = row["pending_amount"] if row and row["pending_amount"] else 0
 
@@ -1402,7 +1646,7 @@ def finalize_vendor_bill():
                 net_amount = excluded.net_amount,
                 status = 'FINAL'
         """, (
-            session["user_id"], bill_no, bill_date, vendor_id,
+            current_user.id, bill_no, bill_date, vendor_id,
             gross, previous_pending, aadat, paid_amount, current_net
         ))
 
@@ -1411,7 +1655,7 @@ def finalize_vendor_bill():
             UPDATE vendor_master
             SET pending_amount = ?
             WHERE user_id = ? AND vendor_id = ?
-        """, (round(new_pending, 2), session["user_id"], vendor_id))
+        """, (round(new_pending, 2), current_user.id, vendor_id))
 
         # Line items
         for r in draft_rows:
@@ -1420,7 +1664,7 @@ def finalize_vendor_bill():
                 (user_id, bill_no, vendor_id, item_id, item_name, qty, rate, price)
                 VALUES (?, ?, ?, ?, ?, ?, ?, ?)
             """, (
-                session["user_id"], bill_no, vendor_id,
+                current_user.id, bill_no, vendor_id,
                 r["item_id"], r["item_name"], r["qty"], r["rate"], r["price"]
             ))
 
@@ -1428,7 +1672,7 @@ def finalize_vendor_bill():
         conn.execute("""
             DELETE FROM draft_order_details_vendor
             WHERE user_id = ? AND bill_no = ?
-        """, (session["user_id"], bill_no))
+        """, (current_user.id, bill_no))
 
         # Load final bill
         bill = conn.execute("""
@@ -1443,17 +1687,17 @@ def finalize_vendor_bill():
             FROM bill_details_vendor b
             JOIN vendor_master v ON b.vendor_id = v.vendor_id
             WHERE b.user_id = ? AND b.bill_no = ?
-        """, (session["user_id"], bill_no)).fetchone()
+        """, (current_user.id, bill_no)).fetchone()
 
         items = conn.execute("""
             SELECT item_name, qty, rate, price
             FROM order_details_vendor
             WHERE user_id = ? AND bill_no = ?
-        """, (session["user_id"], bill_no)).fetchall()
+        """, (current_user.id, bill_no)).fetchall()
 
         upi_row = conn.execute(
             "SELECT upi_id FROM users WHERE id = ?",
-            (session["user_id"],)
+            (current_user.id,)
         ).fetchone()
 
         upi_qr_path = None
@@ -1465,7 +1709,7 @@ def finalize_vendor_bill():
             os.makedirs(qr_folder, exist_ok=True)
 
             upi_qr_path = os.path.abspath(
-                os.path.join(qr_folder, f"upi_{session['user_id']}.png")
+                os.path.join(qr_folder, f"upi_{current_user.id}.png")
             )
 
             if not os.path.exists(upi_qr_path):
@@ -1485,13 +1729,13 @@ def finalize_vendor_bill():
                 img = qr.make_image(fill_color="black", back_color="white")
                 img.save(upi_qr_path)
 
-        pdf_path = generate_vendor_bill_pdf(bill, items, session["user_id"], upi_qr_path, new_pending)
+        pdf_path = generate_vendor_bill_pdf(bill, items, current_user.id, upi_qr_path, new_pending)
 
         conn.execute("""
             UPDATE bill_details_vendor
             SET pdf_path = ?
             WHERE user_id = ? AND bill_no = ?
-        """, (pdf_path, session["user_id"], bill_no))
+        """, (pdf_path, current_user.id, bill_no))
 
         conn.commit()
         return jsonify(status="ok")
@@ -1506,10 +1750,8 @@ def finalize_vendor_bill():
         conn.close()
 
 @app.route("/vendor-bill/print/<int:bill_no>")
+@login_required
 def print_vendor_bill(bill_no):
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     paper = request.args.get("paper", "80")  # default 80mm
 
     conn = get_connection()
@@ -1527,7 +1769,7 @@ def print_vendor_bill(bill_no):
         FROM bill_details_vendor b
         JOIN vendor_master v ON b.vendor_id = v.vendor_id
         WHERE b.user_id = ? AND b.bill_no = ?
-    """, (session["user_id"], bill_no)).fetchone()
+    """, (current_user.id, bill_no)).fetchone()
 
     if not bill:
         conn.close()
@@ -1537,7 +1779,7 @@ def print_vendor_bill(bill_no):
         SELECT o.item_name, o.qty, o.rate, o.price
         FROM order_details_vendor o
         WHERE o.user_id = ? AND o.bill_no = ?
-    """, (session["user_id"], bill_no)).fetchall()
+    """, (current_user.id, bill_no)).fetchall()
 
     # 🔥 Calculate balance after payment
     opening_pending = bill["pending_amount"] or 0
@@ -1611,33 +1853,29 @@ def generate_vendor_bill_pdf(bill, items, user_id, upi_qr_path=None, new_pending
     return pdf_path
 
 @app.route("/vendor/next-bill-no")
+@login_required
 def next_vendor_bill_no():
-    if "user_id" not in session:
-        return jsonify(status="unauthorized"), 401
-
     conn = get_connection()
     next_no = conn.execute("""
         SELECT COALESCE(MAX(bill_no), 0) + 1
         FROM bill_details_vendor
         WHERE user_id = ?
-    """, (session["user_id"],)).fetchone()[0]
+    """, (current_user.id,)).fetchone()[0]
 
     conn.close()
     return jsonify(bill_no=next_no)
 
 # -------------------- QR Code Storage --------------------
 @app.route("/settings/upi", methods=["GET", "POST"])
+@login_required
 def upi_settings():
-    if "user_id" not in session:
-        return redirect(url_for("login"))
-
     if request.method == "POST":
         upi_id = request.form["upi_id"].strip()
 
         conn = get_connection()
         conn.execute(
-            "UPDATE user_master SET upi_id = ? WHERE user_id = ?",
-            (upi_id, session["user_id"])
+            "UPDATE users SET upi_id = ? WHERE user_id = ?",
+            (upi_id, current_user.id)
         )
         conn.commit()
         conn.close()
@@ -1645,10 +1883,7 @@ def upi_settings():
         return "UPI saved"
 
     return render_template("upi_settings.html")
-# def upload_upi_qr():
-#     if "user_id" not in session:
-#         return redirect(url_for("login"))
-#
+# def upload_upi_qr():#
 #     if request.method == "POST":
 #         file = request.files.get("upi_qr")
 #         if not file:
@@ -1663,8 +1898,8 @@ def upi_settings():
 #
 #         conn = get_connection()
 #         conn.execute(
-#             "UPDATE user_master SET upi_qr_path = ? WHERE user_id = ?",
-#             (path, session["user_id"])
+#             "UPDATE users SET upi_qr_path = ? WHERE user_id = ?",
+#             (path, current_user.id)
 #         )
 #         conn.commit()
 #         conn.close()

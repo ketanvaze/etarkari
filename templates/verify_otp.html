@@ -1,10 +1,44 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
-  <meta charset="UTF-8">
-  <title>$Title$</title>
+    <title>Verify OTP - eTarkari</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
-<body>
-$END$
+<body class="auth-page">
+
+<div class="auth-center">
+    <div class="login-container">
+
+        <h2>Verify OTP</h2>
+
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <p class="flash {{ category }}">{{ message }}</p>
+          {% endfor %}
+        {% endwith %}
+
+        <form method="POST">
+
+            <div class="password-wrapper">
+                <input type="text"
+                       name="otp"
+                       placeholder="Enter 6-digit OTP"
+                       maxlength="6"
+                       required>
+                <span class="eye-placeholder"></span>
+            </div>
+
+            <button type="submit">Verify OTP</button>
+
+        </form>
+
+        <p style="margin-top:12px; font-size:13px;">
+            Didn't receive OTP?
+            <a href="{{ url_for('resend_otp') }}">Resend</a>
+        </p>
+
+    </div>
+</div>
+
 </body>
 </html>

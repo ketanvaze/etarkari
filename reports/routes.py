@@ -1,6 +1,7 @@
 from sqlite3.dbapi2 import paramstyle
 from flask import render_template, request, session, redirect, url_for
 from datetime import datetime, timedelta
+from flask_login import login_required, current_user
 from reports import reports_bp
 from db import get_connection
 
@@ -9,13 +10,10 @@ def reports_home():
     return render_template("reports/reports_home.html")
 
 @reports_bp.route("/pending-amount")
+@login_required
 def pending_amount_report():
     db = get_connection()
     sort = request.args.get("sort", "id")
-
-    user_id = session.get("user_id")
-    if "user_id" not in session:
-        return redirect(url_for("login"))
 
     if sort == "amount":
         order_clause = "pending_amount DESC"
@@ -32,7 +30,7 @@ def pending_amount_report():
         ORDER BY {order_clause}
     """
 
-    data = db.execute(query, (user_id,)).fetchall()
+    data = db.execute(query, (current_user.id,)).fetchall()
 
     total_pending = sum(row["pending_amount"] for row in data)
 
@@ -45,13 +43,10 @@ def pending_amount_report():
     )
 
 @reports_bp.route("/pending-amount/print")
+@login_required
 def pending_amount_print():
     db = get_connection()
     sort = request.args.get("sort", "id")
-
-    user_id = session.get("user_id")
-    if "user_id" not in session:
-        return redirect(url_for("login"))
 
     if sort == "amount":
         order_clause = "pending_amount DESC"
@@ -65,7 +60,7 @@ def pending_amount_print():
         ORDER BY {order_clause}
     """
 
-    data = db.execute(query, (user_id,)).fetchall()
+    data = db.execute(query, (current_user.id,)).fetchall()
     total_pending = sum(row["pending_amount"] for row in data)
 
     from datetime import datetime
@@ -78,15 +73,13 @@ def pending_amount_print():
     )
 
 @reports_bp.route("/vendor-wise", methods=["GET", "POST"])
+@login_required
 def vendor_wise_report():
     db = get_connection()
-    user_id = session.get("user_id")
-    if "user_id" not in session:
-        return redirect(url_for("login"))
 
     vendors = db.execute(
         "SELECT vendor_id, vendor_name FROM vendor_master WHERE user_id = ? ORDER BY vendor_name",
-        (user_id,)).fetchall()
+        (current_user.id,)).fetchall()
 
     today = datetime.today()
     one_month_ago = today - timedelta(days=30)
@@ -123,7 +116,7 @@ def vendor_wise_report():
             AND b.bill_date BETWEEN ? AND ?
         """
 
-        params = [user_id, from_date, to_date]
+        params = [current_user.id, from_date, to_date]
 
         # If vendor selected → filter
         if selected_vendor is not None:

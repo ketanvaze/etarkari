@@ -33,7 +33,7 @@ body.auth-page {
     display: flex;
     justify-content: center;
     align-items: flex-start;
-    padding-top: 48vh;   /* 🔥 only login pages shift */
+    padding-top: 42vh;   /* 🔥 only login pages shift */
 }
 
 body.auth-page::before {
@@ -198,6 +198,7 @@ button[type="button"]:hover {
     width: 420px;
     margin: 100px auto;
     padding: 20px;
+    padding-top: 8px;
     background: #D6D5F7;
     border-radius: 12px;
     text-align: center;
@@ -461,7 +462,7 @@ button[type="button"]:hover {
 
 /* ===== Force Report Table Layout ===== */
 .report-table {
-    width: 1060px !important;
+    width: 1040px !important;
     table-layout: fixed;
     border-collapse: collapse;
     margin-bottom: 10px;
@@ -476,7 +477,7 @@ button[type="button"]:hover {
 
 .report-table th:nth-child(2),
 .report-table td:nth-child(2) {
-    width: 380px !important;
+    width: 360px !important;
     text-align: left;
     white-space: nowrap;
     overflow: hidden;
@@ -724,6 +725,7 @@ body {
 
 .bill-no {
     width: 90px;
+    text-align: right;
 }
 
 /* Inline layout */
@@ -782,12 +784,19 @@ body {
     margin-top: 8px;
 }
 
+#qtyInput,
+#rateInput,
+#paidAmount {
+    text-align: right;
+}
+
 #grossAmount,
 #netAmount {
     background-color: #f3f3f3;
     font-weight: bold;
     color: #2c3e50;
     cursor: not-allowed;
+    text-align: right;
 }
 
 /* -------- RHS / PREVIEW -------- */
@@ -1733,13 +1742,20 @@ body.pending-page .pending-table {
 /* ===================================================== */
 
 .pending-web-container {
-    width: fit-content !important;
-    max-width: 600px !important;
-    margin: 40px auto !important;
+    width: 500px !important;
+    margin: 10px auto !important;
     background: #D6D5F7;
     padding: 20px 24px;
     border-radius: 12px;
     box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 20px);
+}
+
+.pending-web-container .report-table-wrapper {
+    flex: 1;
+    overflow-y: auto;
 }
 
 /* Narrow table */
@@ -1758,6 +1774,15 @@ body.pending-page .pending-table {
 .pending-web-container .report-table td {
     border: 1px solid #ccc;
     padding: 6px 12px;
+}
+
+.pending-web-container .back-btn,
+.pending-web-container .print-btn {
+    display: inline-block !important;
+    width: fit-content !important;
+    max-width: fit-content !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
 }
 
 /* ===================================================== */

@@ -4,17 +4,24 @@
 
 <h2>अहवाल विभाग</h2>
 
-<a href="{{ url_for('reports.pending_amount_report') }}">
-    <button>शिल्लक रक्कम अहवाल</button>
-</a>
+<div class="dashboard-grid">
 
-<a href="{{ url_for('reports.vendor_wise_report') }}">
-    <button>तारखेनुसार अहवाल</button>
-</a>
-<br>
+    <a href="{{ url_for('reports.pending_amount_report') }}"
+       class="dash-btn report">
+        शिल्लक रक्कम अहवाल
+    </a>
+
+    <a href="{{ url_for('reports.vendor_wise_report') }}"
+       class="dash-btn report">
+        तारखेनुसार अहवाल
+    </a>
+
+</div>
+
 <br>
 
 <a href="{{ url_for('dashboard') }}" class="back-btn">
-        <span>⬅️</span> Back to Main Menu</a>
+    <span>⬅️</span> Back to Main Menu
+</a>
 
 {% endblock %}
