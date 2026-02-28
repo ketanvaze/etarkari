@@ -2,6 +2,7 @@
 venv/
 .venv/
 .idea/
+.env
 
 # Python cache
 __pycache__/
@@ -10,6 +11,8 @@ __pycache__/
 # Database
 *.db
 *.sqlite3
+*.db-wal
+*.db-shm
 
 # Generated files
 static/vendor/bills/
