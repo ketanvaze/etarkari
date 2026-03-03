@@ -36,6 +36,8 @@ else:
 
 app.secret_key = os.getenv("SECRET_KEY", "dev-secret-key")
 
+app.permanent_session_lifetime = timedelta(minutes=10)
+
 class User(UserMixin):
     def __init__(self, id, username, role, mobile=None, is_mobile_verified=0):
         self.id = id
@@ -47,6 +49,10 @@ class User(UserMixin):
 login_manager = LoginManager()
 login_manager.init_app(app)
 login_manager.login_view = "login"
+@login_manager.unauthorized_handler
+def unauthorized():
+    flash("Session expired. Please login again.", "warning")
+    return redirect(url_for("login"))
 
 @login_manager.user_loader
 def load_user(user_id):
@@ -111,6 +117,7 @@ def login():
             # ------ Case 3: All good ---- If verified → allow Login using Flask-Login
             user_obj = User(user["id"], user["username"], user["role"], user["mobile"], user["is_mobile_verified"])
             login_user(user_obj)
+            session.permanent = True
 
             return redirect(url_for("dashboard"))
 
@@ -119,6 +126,10 @@ def login():
             return redirect(url_for("login"))
 
     return render_template("login.html")
+
+@app.before_request
+def session_timeout_check():
+    session.permanent = True
 
 # -------------------- UPDATE MOBILE --------------------
 @app.route("/update-mobile", methods=["GET", "POST"])
@@ -188,6 +199,13 @@ def mobile_verified_required(f):
 # ---------------- Uniqueness Check function for entered text -------------- #
 def normalize_text_entered(text_entered: str) -> str:
     return unicodedata.normalize("NFKC", text_entered.strip())
+
+# ---------------- Add Extend Session ---------------- #
+@app.route("/extend-session", methods=["POST"])
+@login_required
+def extend_session():
+    session.permanent = True
+    return jsonify(status="extended")
 
 # -------------------- LOGOUT --------------------
 @app.route("/logout")

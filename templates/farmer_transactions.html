@@ -730,5 +730,80 @@ document.getElementById("finalizeBillBtn").addEventListener("click", function ()
 
 </script>
 
+<!-- SESSION TIMEOUT MODAL -->
+<div id="sessionModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+    <div style="background:white; padding:25px; border-radius:8px; width:350px; text-align:center;">
+        <h3>Session Expiring</h3>
+        <p>Your session will expire in <span id="countdown">60</span> seconds.</p>
+        <button onclick="extendSession()" style="padding:8px 15px; background:#28a745; color:white; border:none; border-radius:5px;">
+            Extend Session
+        </button>
+        <button onclick="logoutNow()" style="padding:8px 15px; background:#dc3545; color:white; border:none; border-radius:5px;">
+            Logout
+        </button>
+    </div>
+</div>
+
+<script>
+let warningTime = 9 * 60 * 1000;   // 9 minutes
+let logoutTime = 10 * 60 * 1000;   // 10 minutes
+let countdownSeconds = 60;
+
+let warningTimer;
+let logoutTimer;
+let countdownInterval;
+
+function resetTimers() {
+    clearTimeout(warningTimer);
+    clearTimeout(logoutTimer);
+    clearInterval(countdownInterval);
+    document.getElementById("sessionModal").style.display = "none";
+
+    warningTimer = setTimeout(showWarning, warningTime);
+    logoutTimer = setTimeout(autoLogout, logoutTime);
+}
+
+function showWarning() {
+    let modal = document.getElementById("sessionModal");
+    modal.style.display = "flex";
+
+    countdownSeconds = 60;
+    document.getElementById("countdown").innerText = countdownSeconds;
+
+    countdownInterval = setInterval(() => {
+        countdownSeconds--;
+        document.getElementById("countdown").innerText = countdownSeconds;
+        if (countdownSeconds <= 0) {
+            clearInterval(countdownInterval);
+        }
+    }, 1000);
+}
+
+function extendSession() {
+    fetch("/extend-session", { method: "POST" })
+    .then(res => res.json())
+    .then(data => {
+        if (data.status === "extended") {
+            resetTimers();
+        }
+    });
+}
+
+function logoutNow() {
+    window.location.href = "/logout";
+}
+
+function autoLogout() {
+    window.location.href = "/logout";
+}
+
+// Reset timer on activity
+["click","mousemove","keypress","scroll","touchstart"].forEach(event => {
+    document.addEventListener(event, resetTimers);
+});
+
+resetTimers();
+</script>
+
 </body>
 </html>
