@@ -1803,3 +1803,54 @@ body.pending-page .pending-table {
     overflow: hidden;
     text-overflow: ellipsis;
 }
+
+/* ---------------- PROFILE PAGE ---------------- */
+
+.profile-panel{
+    background:#E6E6FA;
+    margin:10px auto;
+    padding:10px 30px;
+    border-radius:10px;
+    max-width:850px;
+}
+
+.profile-title{
+    text-align:center;
+    margin-bottom:20px;
+}
+
+.profile-form{
+    display:grid;
+    grid-template-columns: 220px 1fr;
+    row-gap:12px;
+    column-gap:12px;
+}
+
+.profile-form label{
+    text-align:right;
+    padding-right:10px;
+}
+
+.profile-form input,
+.profile-form select{
+    width:100%;
+    max-width:420px;
+    padding:6px 8px;
+    border:1px solid #ccc;
+    border-radius:6px;
+}
+
+.profile-buttons{
+    grid-column: 1 / span 2;   /* span across both grid columns */
+    margin-top:20px;
+    justify-content:center;
+    gap:20px;
+}
+
+.profile-buttons button{
+    padding:8px 16px;
+    border-radius:6px;
+    border:1px solid #999;
+    cursor:pointer;
+    gap:20px;
+}

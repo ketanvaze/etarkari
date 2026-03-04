@@ -1,6 +1,7 @@
 import sqlite3, os, pdfkit, qrcode, platform, random
 from importlib.util import source_hash
 from flask import Flask, render_template, request, redirect, url_for, session, flash, jsonify
+from fontTools.misc.filenames import userNameToFileName
 from werkzeug.security import check_password_hash, generate_password_hash
 from reports import reports_bp
 from db import get_connection
@@ -130,6 +131,51 @@ def login():
 @app.before_request
 def session_timeout_check():
     session.permanent = True
+
+# ----------------- My Profile ----------------- #
+@app.route("/profile", methods=["GET", "POST"])
+@login_required
+def profile():
+    conn = get_connection()
+
+    if request.method == "POST":
+        mobile = request.form.get("mobile")
+        marketyard = request.form.get("marketyard")
+        godline_tag = request.form.get("godline_tag")
+        company_name = request.form.get("company_name")
+        address_line1 = request.form.get("address_line1")
+        address_line2 = request.form.get("address_line2")
+        co_owners_name = request.form.get("co_owners_name")
+        co_owners_mob = request.form.get("co_owners_mob")
+        managers_name = request.form.get("manager_name")
+        managers_mob = request.form.get("managers_mob")
+        # upi_id = request.form.get("upi_id").strip()
+
+        conn.execute("""
+            UPDATE users
+            SET mobile = ?, marketyard_name = ?, godline_tag = ?, company_name = ?, address_line1 = ?, address_line2 = ?, 
+                co_owner_name = ?, co_owner_mobile = ?, manager_name = ?, manager_mobile = ?
+            WHERE id = ?
+        """,(mobile, marketyard, godline_tag, company_name, address_line1, address_line2, co_owners_name, co_owners_mob,
+             managers_name, managers_mob,
+             # upi_id,
+             current_user.id))
+
+        conn.commit()
+
+        flash("Profile updated successfully", "success")
+
+        return redirect(url_for("dashboard"))
+
+    user = conn.execute(
+        "SELECT * FROM users WHERE id = ?", (current_user.id,)
+    ).fetchone()
+
+    marketyards = ["वाई", "कराड", "सातारा", "नाशिक"]
+
+    conn.close()
+
+    return render_template("profile.html", user = user, marketyards = marketyards)
 
 # -------------------- UPDATE MOBILE --------------------
 @app.route("/update-mobile", methods=["GET", "POST"])

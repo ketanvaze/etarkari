@@ -2,7 +2,60 @@
 
 {% block content %}
 
-<h2>स्वागत आहे, {{ username }}!</h2>
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <h2>Welcome {{ username }}</h2>
+    <div style="position:relative;">
+        <!-- Avatar -->
+        <div onclick="toggleMenu()" style="
+            width:40px;
+            height:40px;
+            border-radius:50%;
+            background:#2c7be5;
+            color:white;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            font-weight:bold;
+            cursor:pointer;
+        ">
+            {{ username[0]|upper }}
+        </div>
+
+        <!-- Dropdown -->
+        <div id="profileMenu" style="
+            display:none;
+            position:absolute;
+            right:0;
+            top:50px;
+            background:white;
+            border:1px solid #ddd;
+            border-radius:6px;
+            box-shadow:0 4px 12px rgba(0,0,0,0.15);
+            min-width:150px;
+            z-index:1000;
+        ">
+
+            <a href="{{ url_for('profile') }}" style="
+                display:block;
+                padding:10px;
+                text-decoration:none;
+                color:black;
+                border-bottom:1px solid #eee;
+            ">
+                My Profile
+            </a>
+
+            <a href="{{ url_for('logout') }}" style="
+                display:block;
+                padding:10px;
+                text-decoration:none;
+                color:black;
+            ">
+                Logout
+            </a>
+        </div>
+    </div>
+</div>
 
 <div class="dashboard-grid">
     <a href="{{ url_for('farmer_transactions') }}" class="dash-btn farmer">
@@ -21,5 +74,30 @@
         Logout
     </a>
 </div>
+
+<script>
+
+function toggleMenu() {
+    let menu = document.getElementById("profileMenu");
+
+    if(menu.style.display === "block")
+        menu.style.display = "none";
+    else
+        menu.style.display = "block";
+}
+
+// close menu when clicking outside
+document.addEventListener("click", function(event) {
+
+    let avatar = event.target.closest("[onclick='toggleMenu()']");
+    let menu = document.getElementById("profileMenu");
+
+    if(!avatar && !menu.contains(event.target)) {
+        menu.style.display = "none";
+    }
+
+});
+
+</script>
 
 {% endblock %}

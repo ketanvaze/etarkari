@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="mr">
+<head>
+    <meta charset="UTF-8">
+    <title>My Profile</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="profile-panel">
+
+<h2 class="profile-title">My Profile</h2>
+
+<form method="POST" class="profile-form">
+
+<label>Mobile <span style="color:red">*</span></label>
+<input type="text" name="mobile" value="{{ user.mobile or '' }}" required>
+
+<label>Market Yard <span style="color:red">*</span></label>
+<select name="marketyard" required>
+<option value="">Select Market Yard</option>
+{% for yard in marketyards %}
+<option value="{{ yard }}" {% if user.marketyard_name == yard %}selected{% endif %}>{{ yard }}</option>
+{% endfor %}
+</select>
+
+<label>Godline Tag <span style="color:red">*</span></label>
+<input type="text" name="godline_tag" value="{{ user.godline_tag or '' }}" required>
+
+<label>Company Name <span style="color:red">*</span></label>
+<input type="text" name="company_name" value="{{ user.company_name or '' }}" required>
+
+<label>Address Line 1 <span style="color:red">*</span></label>
+<input type="text" name="address_line1" value="{{ user.address_line1 or '' }}" required>
+
+<label>Address Line 2</label>
+<input type="text" name="address_line2" value="{{ user.address_line2 or '' }}">
+
+<label>Co-owner Name</label>
+<input type="text" name="co_owner_name" value="{{ user.co_owner_name or '' }}">
+
+<label>Co-owner Mobile</label>
+<input type="text" name="co_owner_mobile" value="{{ user.co_owner_mobile or '' }}">
+
+<label>Manager Name</label>
+<input type="text" name="manager_name" value="{{ user.manager_name or '' }}">
+
+<label>Manager Mobile</label>
+<input type="text" name="manager_mobile" value="{{ user.manager_mobile or '' }}">
+
+<div class="profile-buttons">
+
+<button type="submit">Save</button>
+
+<a href="{{ url_for('dashboard') }}">
+<button type="button">Back to Dashboard</button>
+</a>
+
+</div>
+
+</form>
+
+</div>
+
+</body>
